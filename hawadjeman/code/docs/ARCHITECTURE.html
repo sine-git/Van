@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Architecture Technique &amp; Fonctionnelle — Hawa Djeman Prestige</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1A2421;
+      line-height: 1.5;
+      font-size: 10.5pt;
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+    }
+    /* Cover Header */
+    .cover {
+      background: linear-gradient(135deg, #06251F 0%, #0B3A30 100%);
+      color: #FFFFFF;
+      padding: 28px 32px;
+      border-radius: 10px;
+      border-bottom: 5px solid #C5A55A;
+      margin-bottom: 22px;
+    }
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(197, 165, 90, 0.35);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .brand-title {
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #C5A55A;
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 9pt;
+      letter-spacing: 5px;
+      color: #FFFFFF;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+    .doc-badge {
+      background: rgba(197, 165, 90, 0.18);
+      border: 1px solid #C5A55A;
+      color: #E7D29A;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 8.5pt;
+      font-weight: 600;
+    }
+    .cover h1 {
+      font-size: 18pt;
+      margin: 0 0 8px 0;
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    .cover p {
+      margin: 0;
+      color: #D7E2DF;
+      font-size: 10pt;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      font-size: 8.5pt;
+    }
+    .meta-item span {
+      display: block;
+      color: #C5A55A;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 7.5pt;
+      letter-spacing: 0.6px;
+    }
+    .meta-item strong {
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    h2 {
+      color: #06251F;
+      font-size: 13.5pt;
+      border-left: 4px solid #C5A55A;
+      padding-left: 10px;
+      margin: 22px 0 10px 0;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #0B3A30;
+      font-size: 11pt;
+      margin: 14px 0 6px 0;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 8px 0; }
+    ul { margin: 4px 0 10px 0; padding-left: 18px; }
+    li { margin-bottom: 4px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 9.2pt;
+      page-break-inside: avoid;
+    }
+    th {
+      background: #06251F;
+      color: #FFFFFF;
+      text-align: left;
+      padding: 7px 10px;
+      font-weight: 600;
+    }
+    td {
+      border: 1px solid #DDE3E0;
+      padding: 7px 10px;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #F8FAF9; }
+
+    .callout {
+      background: #F7F5EE;
+      border-left: 4px solid #C5A55A;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    .callout strong { color: #06251F; }
+
+    .diagram {
+      background: #0B1F1B;
+      color: #E5EFEA;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 8.3pt;
+      line-height: 1.45;
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid #1C443A;
+      white-space: pre;
+      overflow-x: auto;
+      margin: 10px 0 14px 0;
+      page-break-inside: avoid;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 10px 0 14px 0;
+      page-break-inside: avoid;
+    }
+    .card {
+      border: 1px solid #D7E0DC;
+      border-top: 3px solid #C5A55A;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #FCFDFC;
+    }
+    .card-title {
+      font-weight: 700;
+      color: #06251F;
+      font-size: 10pt;
+      margin-bottom: 4px;
+    }
+    .card-price {
+      color: #9A7B30;
+      font-weight: 700;
+      font-size: 10.5pt;
+      margin-bottom: 6px;
+    }
+    .card p { font-size: 8.8pt; color: #3D4E49; margin: 0; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+    .pill-done { background: #E3F5EC; color: #0B5E38; }
+    .pill-wip { background: #FFF4DC; color: #8A5D00; }
+    .pill-next { background: #EEF2F5; color: #4A5D6A; }
+
+    .page-break { page-break-before: always; }
+    .footer-note {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #DDE3E0;
+      font-size: 8.5pt;
+      color: #63736E;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER -->
+  <div class="cover">
+    <div class="cover-top">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <img src="../apps/web/src/assets/logo-mark.png" alt="Logo Hawa Djeman Prestige" style="height: 54px; width: auto; border-radius: 6px;" />
+        <div>
+          <div class="brand-title">HAWA DJEMAN</div>
+          <div class="brand-sub">PRESTIGE • COMPLEXE ÉVÉNEMENTIEL</div>
+        </div>
+      </div>
+      <div class="doc-badge">DOCUMENT D'ARCHITECTURE • v1.3</div>
+    </div>
+    <h1>Plateforme Web Évolutive de Gestion &amp; Réservation</h1>
+    <p>Vision globale, architecture logicielle modulaire, modèle de données MongoDB, flux de paiement Mobile Money et feuille de route d'évolution métier.</p>
+    <div class="meta-grid">
+      <div class="meta-item"><span>Établissement</span><strong>Kalaban Adékéné, Bamako (Mali)</strong></div>
+      <div class="meta-item"><span>Stack Technique</span><strong>Angular 16 • NestJS 10 • MongoDB</strong></div>
+      <div class="meta-item"><span>Devise &amp; Paiement</span><strong>FCFA (XOF) • Mobile Money</strong></div>
+      <div class="meta-item"><span>Dernière mise à jour</span><strong>v1.3 — CMS Vitrine &amp; Médias</strong></div>
+    </div>
+  </div>
+
+  <!-- 1. VISION -->
+  <h2>1. Vision Globale &amp; Objectifs Métier</h2>
+  <p>
+    <strong>Hawa Djeman Prestige</strong> déploie une plateforme web sur-mesure répondant à un double objectif :
+    offrir aux clients une expérience de réservation en ligne fluide, moderne et sécurisée (avec paiement Mobile Money),
+    et doter l'équipe interne d'un outil de pilotage évolutif capable d'absorber progressivement tous les métiers du complexe
+    (réservations, logistique, personnel, stock matériel et finances).
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">Bloc Salle</div>
+      <div class="card-price">1 500 000 FCFA</div>
+      <p>Événements majeurs (mariages, galas, conférences). Inclut l'équipement « DJ &amp; Sono » exclusif à la salle.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Bloc Jardin</div>
+      <div class="card-price">750 000 FCFA</div>
+      <p>Réceptions en plein air, cocktails et cérémonies. Cumulable avec la Salle pour une privatisation complète.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Prestation Shooting</div>
+      <div class="card-price">100 000 FCFA</div>
+      <p>Séances photos/vidéos sur créneau dédié. Règles de cohabitation configurables par le gestionnaire.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Règles financières de référence (Fiche de suivi Hawa Djeman Prestige) :</strong>
+    Acompte obligatoire de <strong>50 %</strong> pour confirmer et verrouiller une date, calcul dynamique du service traiteur
+    (<code>nbPersonnes × tarif/pers.</code>), suivi automatique du solde restant, et support des paiements mixtes et fractionnés
+    (<strong>Orange Money, Moov Money, Wave, Espèces, Virement/Chèque</strong>).
+  </div>
+
+  <!-- 2. ARCHITECTURE SYSTEME -->
+  <h2>2. Architecture Logicielle : Monolithe Modulaire</h2>
+  <p>
+    Pour garantir une mise en production rapide en Phase 1 tout en préparant les futurs modules (RH/Personnel, Stock, Finances),
+    la plateforme adopte une architecture <strong>Monolithe Modulaire</strong> reposant sur <strong>NestJS</strong> et <strong>Angular</strong>.
+    Chaque domaine métier est isolé dans son propre module et s'appuie sur un noyau partagé (Core).
+  </p>
+
+  <div class="diagram">[ Navigateur Client / Mobile ]              [ Back-Office Gestionnaire / Staff ]
+              │                                               │
+              └───────────────────────┬───────────────────────┘
+                                      ▼
+                   ┌─────────────────────────────────────┐
+                   │   FRONTEND ANGULAR (apps/web)       │
+                   │  • Portail Public (Vitrine &amp; Devis) │
+                   │  • Espace Admin (/admin, RBAC)      │
+                   └──────────────────┬──────────────────┘
+                                      │ REST API (JSON / JWT)
+                                      ▼
+                   ┌─────────────────────────────────────┐
+                   │   BACKEND NESTJS (apps/api)         │
+                   ├─────────────────────────────────────┤
+                   │ CORE : Auth JWT • RBAC • AuditLog   │
+                   │        Notifications • PDF Engine   │
+                   ├─────────────────────────────────────┤
+                   │ PHASE 1 :                           │
+                   │  • SpacesModule (Blocs &amp; Règles)    │
+                   │  • ReservationsModule (Planning)    │
+                   │  • PaymentsModule (Mobile Money)    │
+                   │  • ClientsModule (CRM)              │
+                   ├─────────────────────────────────────┤
+                   │ PHASE 2+ (Évolutif) :               │
+                   │  • StaffModule (Personnel &amp; Paie)   │
+                   │  • InventoryModule (Stock Matériel) │
+                   │  • FinanceModule (Dépenses &amp; Marge) │
+                   └──────────┬───────────────┬──────────┘
+                              │               │
+                 ┌────────────▼───┐      ┌────▼────────────────────────┐
+                 │  MongoDB 7     │      │ Passerelles Externes        │
+                 │  (Replica Set) │      │ • Mobile Money (CinetPay /  │
+                 │  Transactions  │      │   Orange / Moov / Wave)     │
+                 │  + Index TTL   │      │ • WhatsApp / SMS / Email    │
+                 └────────────────┘      └─────────────────────────────┘</div>
+
+  <!-- 3. STACK -->
+  <h2>3. Choix Technologiques &amp; Structure du Dépôt</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Couche</th>
+        <th style="width: 28%;">Technologie</th>
+        <th>Justification &amp; Rôle</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Frontend</strong></td>
+        <td>Angular 16.2 (Standalone) + SCSS</td>
+        <td>Architecture modulaire par <em>features</em>, formulaires réactifs robustes pour les devis/réservations, charte Hawa Djeman Prestige (#06251F &amp; #C5A55A).</td>
+      </tr>
+      <tr>
+        <td><strong>Backend</strong></td>
+        <td>NestJS (TypeScript) + Mongoose</td>
+        <td>Injection de dépendances, découpage natif en modules métier, Guards RBAC, validation stricte des DTOs (<code>class-validator</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Base de données</strong></td>
+        <td>MongoDB 7 (Replica Set)</td>
+        <td>Schémas évolutifs, transactions ACID multi-documents et index uniques composites pour empêcher toute double réservation.</td>
+      </tr>
+      <tr>
+        <td><strong>Paiements</strong></td>
+        <td>Abstraction <code>PaymentProvider</code></td>
+        <td>Interface unifiée supportant CinetPay / PayDunya / Orange Money / Moov / Wave + encaissements manuels (Espèces, Virement/Chèque).</td>
+      </tr>
+      <tr>
+        <td><strong>Environnement Local</strong></td>
+        <td>Docker Compose (MongoDB RS)</td>
+        <td>Démarrage reproductible en local avec Replica Set actif, préparant directement le déploiement serveur/cloud ultérieur.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Arborescence du projet (<code>/Users/traore080908/Desktop/Van/hawadjeman/code</code>)</h3>
+  <div class="diagram">code/
+├── docker-compose.yml            # MongoDB 7 en mode Replica Set (transactions actives)
+├── docs/
+│   ├── ARCHITECTURE.html         # Source versionnée de ce document
+│   └── ARCHITECTURE_HAWA_DJEMAN_PRESTIGE.pdf
+├── scripts/
+│   └── build-docs.sh             # Régénération automatique du PDF à chaque évolution
+├── apps/
+│   ├── api/                      # Backend NestJS modulaire (port 3000, préfixe /api/v1)
+│   │   └── src/
+│   │       ├── core/             # auth, rbac, audit, config
+│   │       └── modules/          # spaces, clients, reservations, payments (+ futurs modules)
+│   └── web/                      # Frontend Angular (port 4200)
+│       └── src/app/
+│           ├── core/             # services API, interceptors, guards
+│           └── features/         # public (réservation client), admin (back-office)
+└── README.md                     # Guide d'installation et de lancement local</div>
+
+  <!-- 4. DATA MODEL -->
+  <div class="page-break"></div>
+  <h2>4. Modèle de Données MongoDB (Phase 1)</h2>
+  <p>
+    La base de données est structurée autour du pivot <strong>Reservation</strong>. Les futurs modules (Personnel, Stock, Dépenses)
+    viendront simplement référencer <code>reservationId</code> sans modifier le schéma existant.
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Collection</th>
+        <th style="width: 48%;">Champs Clés</th>
+        <th style="width: 30%;">Rôle &amp; Contraintes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>spaces</code></td>
+        <td><code>code</code> (SALLE, JARDIN, SHOOTING), <code>name</code>, <code>basePrice</code>, <code>capacity</code>, <code>pricingMode</code>, <code>incompatibleCodes[]</code>, <code>includedEquipments[]</code>, <code>isActive</code></td>
+        <td>Catalogue des blocs et règles de conflit paramétrables par le gestionnaire.</td>
+      </tr>
+      <tr>
+        <td><code>clients</code></td>
+        <td><code>fullName</code>, <code>phone</code>, <code>whatsapp</code>, <code>email</code>, <code>notes</code>, <code>createdAt</code></td>
+        <td>Base CRM clients indexée par téléphone pour retrouver l'historique.</td>
+      </tr>
+      <tr>
+        <td><code>reservations</code></td>
+        <td><code>reference</code> (HDP-2026-XXXX), <code>clientId</code>, <code>eventType</code>, <code>eventDate</code>, <code>startTime</code>, <code>endTime</code>, <code>guestCount</code>, <code>spaceIds[]</code>, <code>catering { enabled, guests, pricePerGuest, total }</code>, <code>equipmentChecklist[]</code>, <code>totalAmount</code>, <code>depositRequired (50%)</code>, <code>amountPaid</code>, <code>balanceDue</code>, <code>status</code>, <code>notes</code></td>
+        <td>Fiche de suivi digitale complète. Statuts : <code>PENDING_PAYMENT</code>, <code>DEPOSIT_PAID</code>, <code>FULLY_PAID</code>, <code>COMPLETED</code>, <code>CANCELLED</code>.</td>
+      </tr>
+      <tr>
+        <td><code>block_allocations</code></td>
+        <td><code>spaceId</code>, <code>reservationId</code>, <code>date</code> (YYYY-MM-DD), <code>slotKey</code>, <code>status</code> (LOCKED | CONFIRMED), <code>expiresAt</code></td>
+        <td><strong>Garantie anti-double réservation :</strong> index unique composite <code>(spaceId, date, slotKey)</code> + TTL 15 min si <code>LOCKED</code>.</td>
+      </tr>
+      <tr>
+        <td><code>payments</code></td>
+        <td><code>reservationId</code>, <code>amount</code>, <code>method</code> (ORANGE_MONEY, MOOV_MONEY, WAVE, CASH, BANK_TRANSFER, CHECK), <code>providerRef</code>, <code>status</code>, <code>paidAt</code>, <code>recordedBy</code></td>
+        <td>Supporte les <strong>paiements fractionnés</strong> (plusieurs versements par réservation pour contourner les plafonds Mobile Money).</td>
+      </tr>
+      <tr>
+        <td><code>users</code></td>
+        <td><code>fullName</code>, <code>email</code>, <code>phone</code>, <code>passwordHash</code>, <code>role</code>, <code>permissions[]</code>, <code>isActive</code></td>
+        <td>Comptes équipe interne avec RBAC évolutif (Super Admin, Gestionnaire, Commercial, Staff).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 5. MOBILE MONEY -->
+  <h2>5. Flux de Réservation &amp; Paiement Mobile Money</h2>
+  <ol>
+    <li><strong>Sélection &amp; Devis instantané</strong> : Le client choisit la date, les horaires, un ou plusieurs blocs (Salle / Jardin / Shooting), le nombre d'invités et l'option traiteur. Le système vérifie la disponibilité en temps réel et calcule le total ainsi que l'acompte de 50 %.</li>
+    <li><strong>Verrouillage temporaire (15 min)</strong> : À la soumission, le backend crée la réservation (<code>PENDING_PAYMENT</code>) et insère des verrous dans <code>block_allocations</code> avec <code>expiresAt = now + 15 min</code> dans une transaction MongoDB.</li>
+    <li><strong>Initiation Mobile Money</strong> : Le module <code>PaymentsModule</code> appelle le <code>PaymentProvider</code> (Orange Money, Moov Money ou Wave via agrégateur ou simulateur local en développement).</li>
+    <li><strong>Confirmation sécurisée par Webhook</strong> : À réception du webhook signé de l'opérateur, le backend vérifie la signature, enregistre le paiement, recalcule <code>amountPaid</code> / <code>balanceDue</code> et passe les verrous à <code>CONFIRMED</code> (suppression de l'expiration TTL) dès que l'acompte est atteint.</li>
+    <li><strong>Paiements fractionnés &amp; Solde</strong> : Si un client paie en plusieurs tranches (plafond Mobile Money) ou règle le solde en espèces/virement, chaque versement s'ajoute dans <code>payments</code> et met à jour automatiquement le solde restant.</li>
+  </ol>
+
+  <!-- 6. API CONTRACT -->
+  <h2>6. Principaux Endpoints API (NestJS — <code>/api/v1</code>)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 14%;">Méthode</th>
+        <th style="width: 38%;">Endpoint</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>GET</code></td><td><code>/spaces</code></td><td>Liste des blocs actifs (Salle, Jardin, Shooting) et tarifs</td></tr>
+      <tr><td><code>GET</code></td><td><code>/reservations/availability?date=YYYY-MM-DD</code></td><td>Disponibilité en temps réel de chaque bloc pour une date</td></tr>
+      <tr><td><code>POST</code></td><td><code>/reservations</code></td><td>Création d'une réservation multi-blocs avec verrouillage atomique</td></tr>
+      <tr><td><code>GET</code></td><td><code>/reservations</code></td><td>Liste &amp; filtres (date, statut, bloc) pour le back-office</td></tr>
+      <tr><td><code>PATCH</code></td><td><code>/reservations/:id/checklist</code></td><td>Mise à jour de la checklist équipements (Tables, Déco, DJ &amp; Sono)</td></tr>
+      <tr><td><code>POST</code></td><td><code>/payments/mobile-money/initiate</code></td><td>Initialise un paiement Orange Money / Moov / Wave</td></tr>
+      <tr><td><code>POST</code></td><td><code>/payments/webhook/:provider</code></td><td>Callback serveur-à-serveur sécurisé de confirmation de paiement</td></tr>
+      <tr><td><code>POST</code></td><td><code>/payments/manual</code></td><td>Enregistrement d'un règlement sur place (Espèces / Virement / Chèque)</td></tr>
+      <tr><td><code>POST</code></td><td><code>/auth/login</code></td><td>Authentification JWT de l'équipe de gestion</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 7. ROADMAP & CHANGELOG -->
+  <h2>7. Feuille de Route &amp; Historique des Évolutions</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 14%;">Phase</th>
+        <th style="width: 58%;">Périmètre fonctionnel</th>
+        <th style="width: 28%;">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Phase 1A</strong></td>
+        <td>Socle technique (NestJS + Angular + MongoDB Replica Set), catalogue des blocs (Salle, Jardin, Shooting), tunnel de réservation public, anti-double réservation, simulateur Mobile Money local &amp; Back-office de suivi.</td>
+        <td><span class="status-pill pill-done">Implémenté (Local)</span></td>
+      </tr>
+      <tr>
+        <td><strong>Phase 1B</strong></td>
+        <td>Authentification complète RBAC, export PDF de la Fiche de suivi &amp; Reçus, branchement agrégateur Mobile Money réel (CinetPay / PayDunya / Wave), notifications WhatsApp/Email.</td>
+        <td><span class="status-pill pill-next">Planifié</span></td>
+      </tr>
+      <tr>
+        <td><strong>Phase 2</strong></td>
+        <td>Module Personnel (RH, affectations par événement, présences, paie) &amp; Module Stock/Matériel (inventaire tables, chaises, sono).</td>
+        <td><span class="status-pill pill-next">Évolution prévue</span></td>
+      </tr>
+      <tr>
+        <td><strong>Phase 3</strong></td>
+        <td>Module Finances (dépenses, trésorerie, rentabilité par événement), Analytics avancés &amp; Déploiement production (VPS/Cloud, HTTPS, sauvegardes).</td>
+        <td><span class="status-pill pill-next">Évolution prévue</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Journal des versions du document</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 12%;">Version</th>
+        <th style="width: 18%;">Date</th>
+        <th>Évolutions documentées</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>v1.0</strong></td>
+        <td>26/11/2026</td>
+        <td>Création du document d'architecture initial : vision globale, stack Angular / NestJS / MongoDB, règles métier Hawa Djeman Prestige, schéma BDD, flux Mobile Money et feuille de route évolutive.</td>
+      </tr>
+      <tr>
+        <td><strong>v1.1</strong></td>
+        <td>26/11/2026</td>
+        <td>Implémentation complète de la Phase 1A en local : Backend NestJS 10 (<code>Spaces</code>, <code>Clients</code>, <code>Reservations</code> avec verrous anti-conflit + TTL, <code>Payments</code> Mobile Money simulateur &amp; manuel), Frontend Angular 16.2 (Portail Client + Back-office Gestion) et <code>docker-compose.yml</code> MongoDB 7 Replica Set.</td>
+      </tr>
+      <tr>
+        <td><strong>v1.2</strong></td>
+        <td>26/11/2026</td>
+        <td>Intégration du logo officiel et typographie prestige (<code>Cormorant Garamond</code> + <code>Montserrat</code>), création de la page vitrine d'accueil (<code>/</code>) avec CTA vers la page de réservation (<code>/reserver</code>), et passage de l'API sur le port <code>3001</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>v1.3</strong></td>
+        <td>26/11/2026</td>
+        <td>Ajout du module CMS <code>SiteContentModule</code> (collection <code>site_contents</code> + upload médias <code>/uploads/</code>) et de l'onglet <strong>Vitrine &amp; Médias</strong> dans <code>/admin</code> pour administrer la vidéo Hero, les textes, les photos des espaces et la galerie sans toucher au code.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    <span>Hawa Djeman Prestige — Complexe Événementiel (Kalaban Adékéné, Bamako)</span>
+    <span>Architecture Technique v1.3 • Mise à jour continue</span>
+  </div>
+</body>
+</html>

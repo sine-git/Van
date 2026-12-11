@@ -1,0 +1,15 @@
+{
+  "name": "hawadjeman-prestige",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo Hawa Djeman Prestige — Angular + NestJS + MongoDB",
+  "scripts": {
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web start",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web run build",
+    "build:docs": "./scripts/build-docs.sh",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  }
+}
