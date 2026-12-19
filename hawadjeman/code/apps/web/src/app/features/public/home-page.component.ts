@@ -27,6 +27,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
         #heroVideo
         class="hero-video"
         [src]="heroVideoUrl"
+        [poster]="heroPoster"
         autoplay
         muted
         [muted]="true"
@@ -804,7 +805,16 @@ export class HomePageComponent implements OnInit, AfterViewInit {
       "Mariages, baptêmes, galas, conférences ou shootings privés : découvrez les espaces modulables de Hawa Djeman Prestige, pensés pour allier raffinement, confort et sérénité.",
   };
   /** Vidéo par défaut tant qu'aucune bannière n'est configurée dans Gestion › Photos & vitrine. */
-  heroVideoUrl = 'assets/media/hero-bg.mp4';
+  heroVideoUrl = HomePageComponent.videoParDefaut();
+  heroPoster = 'assets/media/hero-poster.jpg';
+
+  /** 1080p sur grand écran avec une bonne connexion, 720p sur mobile ou en mode « économie de données ». */
+  private static videoParDefaut(): string {
+    const connexion = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const reseauLent = !!connexion?.saveData || /(^|-)2g|3g/.test(connexion?.effectiveType ?? '');
+    const grandEcran = window.matchMedia('(min-width: 1024px)').matches && window.devicePixelRatio * window.innerWidth >= 1400;
+    return grandEcran && !reseauLent ? 'assets/media/hero-bg-1080.mp4' : 'assets/media/hero-bg-720.mp4';
+  }
   heroImage: Media | null = null;
   galerie: Media[] = [];
   private photosZones: Media[] = [];
@@ -822,7 +832,7 @@ export class HomePageComponent implements OnInit, AfterViewInit {
       next: (site) => {
         this.content = { ...this.content, ...site.textes };
         const hero = site.hero[0];
-        if (hero?.type === 'VIDEO') this.heroVideoUrl = hero.url;
+        if (hero?.type === 'VIDEO') { this.heroVideoUrl = hero.url; this.heroPoster = ''; }
         this.heroImage = hero?.type === 'IMAGE' ? hero : null;
         this.galerie = site.galerie;
         this.photosZones = site.zones;
