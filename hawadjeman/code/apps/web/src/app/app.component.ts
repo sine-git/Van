@@ -46,12 +46,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           >
             Réserver
           </a>
-          <a
-            routerLink="/admin"
-            routerLinkActive="active"
-            (click)="closeMenu()"
-          >
-            Espace Gestion
+          <a routerLink="/mes-reservations" routerLinkActive="active" (click)="closeMenu()">
+            Mes réservations
+          </a>
+          <a routerLink="/gestion" routerLinkActive="active" (click)="closeMenu()">
+            Espace gestion
           </a>
         </nav>
       </div>

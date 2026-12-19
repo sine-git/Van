@@ -1,0 +1,639 @@
+// Schéma de la base PostgreSQL — HAWA DJEMAN
+// Il traduit le diagramme de classes (documents/diagramme-de-classes.mmd).
+// Les montants sont en FCFA, en entiers (pas de centimes).
+//
+// La contrainte qui interdit les chevauchements de réservations n'est pas exprimable
+// en Prisma : elle est écrite en SQL dans prisma/migrations/*_anti_chevauchement.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── ÉNUMÉRATIONS ─────────────────────────────
+
+enum Role {
+  CAISSIERE
+  ADMIN
+}
+
+enum UniteTarif {
+  FORFAIT
+  HEURE
+  PAR_PERSONNE
+}
+
+enum Canal {
+  EN_LIGNE
+  GUICHET
+}
+
+enum StatutReservation {
+  EN_COURS_PAIEMENT
+  ATTENTE_VIREMENT
+  ACOMPTE_VERSE
+  CONFIRMEE
+  TERMINEE
+  ANNULEE
+}
+
+enum StatutOccupation {
+  BLOCAGE_TEMPORAIRE
+  FERME
+  LIBEREE
+}
+
+enum TypeLigne {
+  LOCATION
+  DECORATION
+  OPTION
+  HEURE_SUP
+  REMISE
+}
+
+enum TypePrestataire {
+  TRAITEUR
+  DECORATEUR
+}
+
+enum StatutCaution {
+  DUE
+  ENCAISSEE
+  RESTITUEE
+  RETENUE_PARTIELLE
+  RETENUE_TOTALE
+}
+
+enum StatutSession {
+  OUVERTE
+  FERMEE
+  FERMEE_AUTO
+}
+
+enum NatureEncaissement {
+  ACOMPTE
+  SOLDE
+  TOTAL
+  CAUTION
+  RESTITUTION_CAUTION
+  REMBOURSEMENT
+}
+
+enum MoyenPaiement {
+  ESPECES
+  ORANGE_MONEY
+  MOOV_MONEY
+  WAVE
+  VIREMENT
+}
+
+enum StatutTransaction {
+  INITIEE
+  EN_ATTENTE
+  SUCCES
+  ECHEC
+  EXPIREE
+}
+
+enum StatutFacture {
+  EMISE
+  ANNULEE
+}
+
+enum TypeRecu {
+  ENCAISSEMENT
+  CAUTION
+  RESTITUTION
+  REMBOURSEMENT
+}
+
+enum CanalNotification {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum StatutNotification {
+  PREVUE
+  ENVOYEE
+  ECHEC
+  ANNULEE
+}
+
+enum TypeMedia {
+  IMAGE
+  VIDEO
+}
+
+enum EmplacementMedia {
+  HERO
+  ZONE
+  TYPE_EVENEMENT
+  GALERIE
+}
+
+// ───────────────────────────── CATALOGUE ─────────────────────────────
+
+model Zone {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  nom         String
+  description String   @default("")
+  capacite    Int
+  ordre       Int      @default(0)
+  actif       Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  tarifs       Tarif[]
+  occupations  Occupation[]
+  reservations Reservation[]
+  fermetures   Fermeture[]
+  medias       Media[]
+
+  @@map("zone")
+}
+
+model TypeEvenement {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            String   @unique
+  nom             String
+  description     String   @default("")
+  /// Faux pour le shooting : le lieu n'est pas spécifié.
+  zoneObligatoire Boolean  @default(true)
+  /// Faux pour le shooting : il ne bloque aucune zone.
+  bloqueZone      Boolean  @default(true)
+  /// Libellé libre demandé au client (type « Autre »).
+  libelleLibre    Boolean  @default(false)
+  ordre           Int      @default(0)
+  actif           Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  creneaux     Creneau[]
+  tarifs       Tarif[]
+  options      OptionPrestation[]
+  reservations Reservation[]
+  medias       Media[]
+
+  @@map("type_evenement")
+}
+
+/// Sous-type à horaires standards (ex. Mariage — Déjeuner 09h-15h).
+model Creneau {
+  id               String        @id @default(uuid()) @db.Uuid
+  typeEvenementId  String        @db.Uuid
+  typeEvenement    TypeEvenement @relation(fields: [typeEvenementId], references: [id])
+  code             String
+  libelle          String
+  /// "HH:mm"
+  heureDebut       String
+  /// "HH:mm" ; une valeur ≤ heureDebut signifie le lendemain (ex. 00:00).
+  heureFinStandard String
+  ordre            Int           @default(0)
+  actif            Boolean       @default(true)
+
+  tarifs       Tarif[]
+  reservations Reservation[]
+
+  @@unique([typeEvenementId, code])
+  @@map("creneau")
+}
+
+/// Prix de location. Le tarif le plus précis gagne : zone+créneau > zone+type > créneau > type.
+model Tarif {
+  id              String        @id @default(uuid()) @db.Uuid
+  typeEvenementId String        @db.Uuid
+  typeEvenement   TypeEvenement @relation(fields: [typeEvenementId], references: [id])
+  zoneId          String?       @db.Uuid
+  zone            Zone?         @relation(fields: [zoneId], references: [id])
+  creneauId       String?       @db.Uuid
+  creneau         Creneau?      @relation(fields: [creneauId], references: [id])
+  montant         Int
+  unite           UniteTarif    @default(FORFAIT)
+  valideDu        DateTime      @default(now()) @db.Date
+  valideAu        DateTime?     @db.Date
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@map("tarif")
+}
+
+model FormuleDeco {
+  id              String  @id @default(uuid()) @db.Uuid
+  code            String  @unique
+  nom             String
+  description     String  @default("")
+  prixParPersonne Int
+  ordre           Int     @default(0)
+  actif           Boolean @default(true)
+
+  reservations Reservation[]
+
+  @@map("formule_deco")
+}
+
+model OptionPrestation {
+  id          String          @id @default(uuid()) @db.Uuid
+  code        String          @unique
+  nom         String
+  description String          @default("")
+  prix        Int
+  unite       UniteTarif      @default(FORFAIT)
+  /// Vrai si le prix est fixé au cas par cas (ex. traiteur).
+  surDevis    Boolean         @default(false)
+  actif       Boolean         @default(true)
+  types       TypeEvenement[]
+
+  @@map("option_prestation")
+}
+
+/// Paramètres réglables par l'administrateur (heure sup, battement, caution…).
+model Parametre {
+  cle         String   @id
+  valeur      String
+  description String   @default("")
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("parametre")
+}
+
+/// Fermeture exceptionnelle (zone vide = tout le site).
+model Fermeture {
+  id     String   @id @default(uuid()) @db.Uuid
+  zoneId String?  @db.Uuid
+  zone   Zone?    @relation(fields: [zoneId], references: [id])
+  debut  DateTime @db.Timestamptz(3)
+  fin    DateTime @db.Timestamptz(3)
+  motif  String
+
+  @@map("fermeture")
+}
+
+model ConditionsGenerales {
+  version      Int           @id
+  texte        String
+  texteDroitImage String
+  dateEffet    DateTime      @default(now()) @db.Timestamptz(3)
+  reservations Reservation[]
+
+  @@map("conditions_generales")
+}
+
+// ───────────────────────────── CLIENT & RÉSERVATION ─────────────────────────────
+
+model Client {
+  id             String   @id @default(uuid()) @db.Uuid
+  /// Format international sans espaces, ex. +22376123456
+  telephone      String   @unique
+  nom            String
+  prenom         String
+  email          String?
+  nbReservations Int      @default(0)
+  nbAnnulations  Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  reservations  Reservation[]
+  notifications Notification[]
+  codesOtp      CodeOtp[]
+
+  @@map("client")
+}
+
+model Reservation {
+  id                   String            @id @default(uuid()) @db.Uuid
+  reference            String            @unique
+  clientId             String            @db.Uuid
+  client               Client            @relation(fields: [clientId], references: [id])
+  typeEvenementId      String            @db.Uuid
+  typeEvenement        TypeEvenement     @relation(fields: [typeEvenementId], references: [id])
+  creneauId            String?           @db.Uuid
+  creneau              Creneau?          @relation(fields: [creneauId], references: [id])
+  zoneId               String?           @db.Uuid
+  zone                 Zone?             @relation(fields: [zoneId], references: [id])
+  formuleDecoId        String?           @db.Uuid
+  formuleDeco          FormuleDeco?      @relation(fields: [formuleDecoId], references: [id])
+  libelleEvenement     String?
+  debut                DateTime          @db.Timestamptz(3)
+  finPrevue            DateTime          @db.Timestamptz(3)
+  finStandard          DateTime          @db.Timestamptz(3)
+  heuresSup            Int               @default(0)
+  nbPersonnes          Int
+  droitImage           Boolean
+  cguVersion           Int
+  cgu                  ConditionsGenerales @relation(fields: [cguVersion], references: [version])
+  cguAccepteesLe       DateTime          @db.Timestamptz(3)
+  canal                Canal
+  statut               StatutReservation
+  totalFige            Int
+  acompteMinimum       Int
+  dateLimiteSolde      DateTime          @db.Timestamptz(3)
+  notes                String            @default("")
+  motifAnnulation      String?
+  annuleeLe            DateTime?         @db.Timestamptz(3)
+  creeParId            String?           @db.Uuid
+  creePar              Utilisateur?      @relation(fields: [creeParId], references: [id])
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+
+  lignes        LigneReservation[]
+  occupation    Occupation?
+  prestataires  PrestataireExterne[]
+  caution       Caution?
+  encaissements Encaissement[]
+  transactions  TransactionPaiement[]
+  facture       Facture?
+  notifications Notification[]
+
+  @@index([debut])
+  @@index([statut])
+  @@map("reservation")
+}
+
+model LigneReservation {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  type          TypeLigne
+  libelle       String
+  quantite      Int
+  prixUnitaire  Int
+  montant       Int
+  ordre         Int         @default(0)
+
+  @@map("ligne_reservation")
+}
+
+/// Bloque une zone de `debut` à `finBlocage` (= fin réelle + battement).
+/// Deux occupations actives d'une même zone ne peuvent pas se chevaucher (contrainte SQL).
+model Occupation {
+  id            String           @id @default(uuid()) @db.Uuid
+  reservationId String           @unique @db.Uuid
+  reservation   Reservation      @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  zoneId        String           @db.Uuid
+  zone          Zone             @relation(fields: [zoneId], references: [id])
+  debut         DateTime         @db.Timestamptz(3)
+  finBlocage    DateTime         @db.Timestamptz(3)
+  statut        StatutOccupation
+  expireLe      DateTime?        @db.Timestamptz(3)
+
+  @@index([zoneId, debut])
+  @@map("occupation")
+}
+
+model PrestataireExterne {
+  id                String          @id @default(uuid()) @db.Uuid
+  reservationId     String          @db.Uuid
+  reservation       Reservation     @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  type              TypePrestataire
+  nom               String
+  telephone         String
+  engagementAccepte Boolean
+
+  @@map("prestataire_externe")
+}
+
+model Caution {
+  id            String        @id @default(uuid()) @db.Uuid
+  reservationId String        @unique @db.Uuid
+  reservation   Reservation   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  montant       Int
+  statut        StatutCaution @default(DUE)
+  montantRetenu Int           @default(0)
+  motifRetenue  String?
+  encaisseeLe   DateTime?     @db.Timestamptz(3)
+  clotureeLe    DateTime?     @db.Timestamptz(3)
+
+  @@map("caution")
+}
+
+// ───────────────────────────── CAISSE & PAIEMENTS ─────────────────────────────
+
+model SessionCaisse {
+  id              String        @id @default(uuid()) @db.Uuid
+  caissiereId     String        @db.Uuid
+  caissiere       Utilisateur   @relation(fields: [caissiereId], references: [id])
+  ouverteLe       DateTime      @default(now()) @db.Timestamptz(3)
+  fermeeLe        DateTime?     @db.Timestamptz(3)
+  statut          StatutSession @default(OUVERTE)
+  fondInitial     Int           @default(0)
+  especesComptees Int?
+  especesTheoriques Int?
+  ecart           Int?
+  commentaire     String?
+
+  encaissements Encaissement[]
+
+  @@index([caissiereId, statut])
+  @@map("session_caisse")
+}
+
+/// Mouvement d'argent. Montant positif = entrée, négatif = sortie (restitution, remboursement).
+model Encaissement {
+  id            String             @id @default(uuid()) @db.Uuid
+  reservationId String             @db.Uuid
+  reservation   Reservation        @relation(fields: [reservationId], references: [id])
+  sessionId     String?            @db.Uuid
+  session       SessionCaisse?     @relation(fields: [sessionId], references: [id])
+  transactionId String?            @unique @db.Uuid
+  transaction   TransactionPaiement? @relation(fields: [transactionId], references: [id])
+  nature        NatureEncaissement
+  moyen         MoyenPaiement
+  montant       Int
+  referenceExterne String?
+  commentaire   String?
+  encaisseParId String?            @db.Uuid
+  encaissePar   Utilisateur?       @relation(fields: [encaisseParId], references: [id])
+  encaisseLe    DateTime           @default(now()) @db.Timestamptz(3)
+
+  recu Recu?
+
+  @@index([reservationId])
+  @@index([sessionId])
+  @@map("encaissement")
+}
+
+/// Journal des paiements mobile money (inspiré du journal OM marchand de Kaabu).
+model TransactionPaiement {
+  id                 String            @id @default(uuid()) @db.Uuid
+  /// Empêche de débiter deux fois pour la même demande.
+  cleIdempotence     String            @unique
+  reservationId      String            @db.Uuid
+  reservation        Reservation       @relation(fields: [reservationId], references: [id])
+  operateur          MoyenPaiement
+  fournisseur        String
+  referenceOperateur String?           @unique
+  telephonePayeur    String
+  montant            Int
+  statut             StatutTransaction @default(INITIEE)
+  message            String?
+  requete            Json?
+  reponse            Json?
+  nbVerifications    Int               @default(0)
+  derniereVerification DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
+
+  encaissement Encaissement?
+
+  @@index([reservationId])
+  @@map("transaction_paiement")
+}
+
+// ───────────────────────────── FACTURATION ─────────────────────────────
+
+model Facture {
+  numero        String        @id
+  reservationId String        @unique @db.Uuid
+  reservation   Reservation   @relation(fields: [reservationId], references: [id])
+  dateEmission  DateTime      @default(now()) @db.Timestamptz(3)
+  montantTotal  Int
+  statut        StatutFacture @default(EMISE)
+
+  avoirs Avoir[]
+
+  @@map("facture")
+}
+
+model Avoir {
+  numero        String   @id
+  factureNumero String
+  facture       Facture  @relation(fields: [factureNumero], references: [numero])
+  montant       Int
+  motif         String
+  emisLe        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("avoir")
+}
+
+model Recu {
+  numero         String       @id
+  encaissementId String       @unique @db.Uuid
+  encaissement   Encaissement @relation(fields: [encaissementId], references: [id])
+  type           TypeRecu
+  emisLe         DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@map("recu")
+}
+
+/// Compteurs de numérotation sans trou (FAC-2026-000001…).
+model SequenceNumerotation {
+  type          String
+  annee         Int
+  dernierNumero Int    @default(0)
+
+  @@id([type, annee])
+  @@map("sequence_numerotation")
+}
+
+// ───────────────────────────── UTILISATEURS, AUDIT, NOTIFICATIONS ─────────────────────────────
+
+model Utilisateur {
+  id             String   @id @default(uuid()) @db.Uuid
+  nom            String
+  identifiant    String   @unique
+  motDePasseHash String
+  role           Role
+  actif          Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  sessions      SessionCaisse[]
+  encaissements Encaissement[]
+  reservations  Reservation[]
+  journal       JournalAudit[]
+  medias        Media[]
+
+  @@map("utilisateur")
+}
+
+model JournalAudit {
+  id            String       @id @default(uuid()) @db.Uuid
+  utilisateurId String?      @db.Uuid
+  utilisateur   Utilisateur? @relation(fields: [utilisateurId], references: [id])
+  action        String
+  entite        String
+  entiteId      String?
+  avant         Json?
+  apres         Json?
+  date          DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([entite, entiteId])
+  @@index([date])
+  @@map("journal_audit")
+}
+
+model Notification {
+  id            String             @id @default(uuid()) @db.Uuid
+  clientId      String             @db.Uuid
+  client        Client             @relation(fields: [clientId], references: [id])
+  reservationId String?            @db.Uuid
+  reservation   Reservation?       @relation(fields: [reservationId], references: [id])
+  canal         CanalNotification
+  modele        String
+  message       String
+  statut        StatutNotification @default(PREVUE)
+  prevueLe      DateTime           @default(now()) @db.Timestamptz(3)
+  envoyeeLe     DateTime?          @db.Timestamptz(3)
+  erreur        String?
+
+  @@index([statut, prevueLe])
+  @@map("notification")
+}
+
+model CodeOtp {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @db.Uuid
+  client    Client   @relation(fields: [clientId], references: [id])
+  codeHash  String
+  expireLe  DateTime @db.Timestamptz(3)
+  tentatives Int     @default(0)
+  utilise   Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("code_otp")
+}
+
+// ───────────────────────────── SITE & MÉDIAS ─────────────────────────────
+
+/// Photo ou vidéo. Le fichier est dans le stockage (disque ou S3) ; la base garde la clé et les variantes.
+model Media {
+  id              String           @id @default(uuid()) @db.Uuid
+  type            TypeMedia
+  emplacement     EmplacementMedia
+  zoneId          String?          @db.Uuid
+  zone            Zone?            @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  typeEvenementId String?          @db.Uuid
+  typeEvenement   TypeEvenement?   @relation(fields: [typeEvenementId], references: [id], onDelete: SetNull)
+  /// Clé du fichier principal dans le stockage.
+  cle             String
+  /// Variantes redimensionnées : { "thumb": { cle, largeur, hauteur }, "medium": …, "large": … }
+  variantes       Json             @default("{}")
+  mime            String
+  taille          Int
+  largeur         Int?
+  hauteur         Int?
+  texteAlt        String           @default("")
+  legende         String           @default("")
+  ordre           Int              @default(0)
+  actif           Boolean          @default(true)
+  creeParId       String?          @db.Uuid
+  creePar         Utilisateur?     @relation(fields: [creeParId], references: [id])
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([emplacement, ordre])
+  @@map("media")
+}
+
+/// Textes modifiables du site vitrine (titre d'accueil, sous-titre…).
+model ContenuSite {
+  cle       String   @id
+  valeur    String
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("contenu_site")
+}

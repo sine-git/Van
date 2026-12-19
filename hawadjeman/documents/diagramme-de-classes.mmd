@@ -1,0 +1,303 @@
+classDiagram
+direction LR
+
+%% ===================== CATALOGUE =====================
+class Zone {
+  +UUID id
+  +String code
+  +String nom
+  +String description
+  +int capacite
+  +boolean actif
+}
+class TypeEvenement {
+  +UUID id
+  +String code
+  +String nom
+  +boolean zoneObligatoire
+  +boolean bloqueZone
+  +boolean actif
+}
+class Creneau {
+  +UUID id
+  +String libelle
+  +Time heureDebut
+  +Time heureFinStandard
+}
+class Tarif {
+  +UUID id
+  +int montant
+  +UniteTarif unite
+  +Date valideDu
+  +Date valideAu
+}
+class FormuleDeco {
+  +UUID id
+  +String nom
+  +int prixParPersonne
+  +boolean actif
+}
+class OptionPrestation {
+  +UUID id
+  +String nom
+  +int prix
+  +UniteTarif unite
+  +boolean actif
+}
+class Parametre {
+  +String cle
+  +String valeur
+}
+class Fermeture {
+  +UUID id
+  +DateTime debut
+  +DateTime fin
+  +String motif
+}
+class ConditionsGenerales {
+  +int version
+  +Text texte
+  +Date dateEffet
+}
+
+%% ===================== CLIENT & RESERVATION =====================
+class Client {
+  +UUID id
+  +String telephone
+  +String nom
+  +String prenom
+  +String email
+  +int nbReservations
+  +int nbAnnulations
+  +estARisque() boolean
+}
+class Reservation {
+  +UUID id
+  +String reference
+  +DateTime debut
+  +DateTime finPrevue
+  +DateTime finStandard
+  +int nbPersonnes
+  +boolean traiteurInterne
+  +boolean droitImage
+  +DateTime cguAccepteesLe
+  +Canal canal
+  +StatutReservation statut
+  +int totalFige
+  +int acompteMinimum
+  +DateTime dateLimiteSolde
+  +String motifAnnulation
+  +heuresSup() int
+  +montantPaye() int
+  +soldeRestant() int
+  +confirmer()
+  +annuler(motif)
+}
+class LigneReservation {
+  +UUID id
+  +TypeLigne type
+  +String libelle
+  +int quantite
+  +int prixUnitaire
+  +int montant
+}
+class Occupation {
+  +UUID id
+  +TsRange plage
+  +StatutOccupation statut
+  +DateTime expireLe
+}
+class PrestataireExterne {
+  +UUID id
+  +TypePrestataire type
+  +String nom
+  +String telephone
+  +boolean engagementAccepte
+}
+class Caution {
+  +UUID id
+  +int montant
+  +StatutCaution statut
+  +int montantRetenu
+  +String motifRetenue
+  +montantARestituer() int
+}
+
+%% ===================== CAISSE & PAIEMENTS =====================
+class SessionCaisse {
+  +UUID id
+  +DateTime ouverteLe
+  +DateTime fermeeLe
+  +StatutSession statut
+  +int fondInitial
+  +int especesComptees
+  +int ecart
+  +totalTheorique() int
+  +cloturer(especesComptees)
+}
+class Encaissement {
+  +UUID id
+  +NatureEncaissement nature
+  +MoyenPaiement moyen
+  +int montant
+  +StatutEncaissement statut
+  +DateTime encaisseLe
+}
+class TransactionPaiement {
+  +UUID id
+  +String cleIdempotence
+  +MoyenPaiement operateur
+  +String referenceOperateur
+  +String telephonePayeur
+  +int montant
+  +StatutTransaction statut
+  +Json requete
+  +Json reponse
+  +int nbVerifications
+  +DateTime derniereVerification
+}
+
+%% ===================== FACTURATION =====================
+class Facture {
+  +String numero
+  +DateTime dateEmission
+  +int montantTotal
+  +StatutFacture statut
+  +String cheminPdf
+}
+class Avoir {
+  +String numero
+  +int montant
+  +String motif
+  +DateTime emisLe
+}
+class Recu {
+  +String numero
+  +TypeRecu type
+  +String cheminPdf
+}
+class SequenceNumerotation {
+  +String type
+  +int annee
+  +int dernierNumero
+  +suivant() String
+}
+
+%% ===================== UTILISATEURS, AUDIT, NOTIFICATIONS =====================
+class Utilisateur {
+  +UUID id
+  +String nom
+  +String identifiant
+  +String motDePasseHash
+  +Role role
+  +boolean actif
+}
+class JournalAudit {
+  +UUID id
+  +String action
+  +String entite
+  +UUID entiteId
+  +Json avant
+  +Json apres
+  +DateTime date
+}
+class Notification {
+  +UUID id
+  +CanalNotification canal
+  +String modele
+  +StatutNotification statut
+  +DateTime prevueLe
+  +DateTime envoyeeLe
+}
+
+%% ===================== ENUMERATIONS =====================
+class StatutReservation {
+  <<enumeration>>
+  EN_COURS_PAIEMENT
+  ATTENTE_VIREMENT
+  ACOMPTE_VERSE
+  CONFIRMEE
+  TERMINEE
+  ANNULEE
+}
+class StatutOccupation {
+  <<enumeration>>
+  BLOCAGE_TEMPORAIRE
+  FERME
+}
+class NatureEncaissement {
+  <<enumeration>>
+  ACOMPTE
+  SOLDE
+  TOTAL
+  CAUTION
+  RESTITUTION_CAUTION
+  REMBOURSEMENT
+}
+class MoyenPaiement {
+  <<enumeration>>
+  ESPECES
+  ORANGE_MONEY
+  MOOV_MONEY
+  WAVE
+  VIREMENT
+}
+class StatutTransaction {
+  <<enumeration>>
+  INITIEE
+  EN_ATTENTE
+  SUCCES
+  ECHEC
+  EXPIREE
+}
+class TypeLigne {
+  <<enumeration>>
+  LOCATION
+  DECORATION
+  OPTION
+  TRAITEUR
+  HEURE_SUP
+  REMISE
+}
+class Role {
+  <<enumeration>>
+  CAISSIERE
+  ADMIN
+}
+
+%% ===================== RELATIONS =====================
+TypeEvenement "1" *-- "0..*" Creneau : sous-types
+Tarif "0..*" --> "0..1" Zone
+Tarif "0..*" --> "1" TypeEvenement
+Tarif "0..*" --> "0..1" Creneau
+OptionPrestation "0..*" --> "1..*" TypeEvenement : proposée pour
+Fermeture "0..*" --> "0..1" Zone : vide = tout le site
+
+Client "1" --> "0..*" Reservation : réserve
+Reservation "0..*" --> "1" TypeEvenement
+Reservation "0..*" --> "0..1" Creneau
+Reservation "0..*" --> "0..1" Zone : vide si shooting
+Reservation "0..*" --> "0..1" FormuleDeco
+Reservation "0..*" --> "1" ConditionsGenerales : version acceptée
+Reservation "0..*" --> "0..1" Utilisateur : créée par
+Reservation "1" *-- "1..*" LigneReservation : détail du prix
+Reservation "1" *-- "0..1" Occupation : bloque la zone
+Occupation "0..*" --> "1" Zone
+Reservation "1" *-- "0..*" PrestataireExterne
+Reservation "1" *-- "0..1" Caution : si prestataire externe
+
+Reservation "1" --> "0..*" Encaissement
+Encaissement "0..*" --> "0..1" SessionCaisse : vide si en ligne
+Encaissement "0..1" --> "0..1" TransactionPaiement
+Encaissement "1" --> "1" Recu
+Encaissement "0..*" --> "1" Utilisateur : encaissé par
+SessionCaisse "0..*" --> "1" Utilisateur : caissière
+TransactionPaiement "0..*" --> "1" Reservation
+
+Reservation "1" --> "0..1" Facture
+Facture "1" --> "0..*" Avoir
+
+JournalAudit "0..*" --> "0..1" Utilisateur
+Notification "0..*" --> "1" Client
+Notification "0..*" --> "0..1" Reservation
+

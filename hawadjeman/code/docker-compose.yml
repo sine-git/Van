@@ -1,25 +1,24 @@
 services:
-  mongodb:
-    image: mongo:7
-    container_name: hawadjeman-mongodb
+  postgres:
+    image: postgres:17
+    container_name: hawadjeman-postgres
     restart: unless-stopped
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    environment:
+      POSTGRES_USER: hawadjeman
+      POSTGRES_PASSWORD: hawadjeman
+      POSTGRES_DB: hawadjeman
+      TZ: Africa/Bamako
     ports:
-      - "27017:27017"
+      - "5432:5432"
     volumes:
-      - mongodb_data:/data/db
+      # Les données vivent dans ce volume : elles survivent à `docker compose down`.
+      # Seul `docker compose down -v` les efface.
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: |
-        mongosh --quiet --eval "
-          try {
-            rs.status().ok
-          } catch (e) {
-            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok
-          }
-        "
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U hawadjeman -d hawadjeman"]
+      interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  mongodb_data:
+  postgres_data:

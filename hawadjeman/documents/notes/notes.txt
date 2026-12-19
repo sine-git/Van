@@ -1,0 +1,40 @@
+Reservation 
+
+
+En présentiel 
+
+On saisie les infos suivante 
+
+Info du client 
+
+Nom, Prénom, Téléphone
+
+Infos de la facture 
+
+Numéro, Date d’emission, Date de reservation, 
+
+Date de l’évènement , Heure de debut reservation, Heure de fin  
+
+En fonction du type d’évènement 
+
+Dans le cas d’un mariage 
+
+À partir de 09h, 
+
+	On spécifie 
+	Si déjeuner 09h-15h, 
+	Si dinner 19h-00h, 
+	Si After Party 20h-00h, 
+	Avoir la possibilité d’ajouter un supplément qui est facturé par heure le prix sera configurable 25 000f, mettre 03 heure de temps entre les événements  
+
+
+Avoir un montant de 250 000 Francs, pour garantir les frais de nettoyage d’entretien après tout événement dans le cas où on a
+
+	Un service traiteur 
+	Un décorateur 
+	venant d’un autre établissement 
+
+NB :  Au cas où ces traiteurs ou décorateurs viennent d’ailleurs il doivent porter la tenue d’HAWA DJEMAN, aucune publicité d’un autre établissement ne sera autorisée, sans validation, cela s’explique par le fait qu’il viennent rendre le service et non faire de la publicité pour eux 
+	
+
+Ajouter les condition d’utilisation à la fin

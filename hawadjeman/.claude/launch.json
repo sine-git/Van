@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "code/apps/api", "run", "start:dev"], "port": 4100 },
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "code/apps/web", "start"], "port": 4300 }
+  ]
+}

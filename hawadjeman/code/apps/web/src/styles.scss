@@ -176,3 +176,58 @@ label {
     transition: none !important;
   }
 }
+
+/* ───── Composants partagés (pages réservation, guichet, administration) ───── */
+.page { padding: 28px 0 56px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.page-head h1 { margin: 0; }
+.page-head p { margin: 4px 0 0; color: var(--hdp-muted); }
+.muted { color: var(--hdp-muted); }
+.small { font-size: 12.5px; }
+.right { text-align: right; }
+.strong { font-weight: 700; }
+.stack { display: grid; gap: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+.card h2, .card h3 { margin: 0 0 12px; }
+.alert { padding: 11px 14px; border-radius: 10px; font-size: 14px; margin-bottom: 12px; border: 1px solid; }
+.alert-error { background: #fdecea; border-color: #f5c2bd; color: #8e1d12; }
+.alert-ok { background: #e3f5ec; border-color: #b9e2cc; color: #0b5e38; }
+.alert-warn { background: #fff4dc; border-color: #f0d9a4; color: #7a4f00; }
+.alert-info { background: #eaf2f0; border-color: #cfe0db; color: var(--hdp-emerald); }
+.btn-sm { padding: 6px 11px; font-size: 13px; }
+.btn-danger { background: var(--hdp-danger); color: #fff; }
+.btn-link { background: none; border: none; color: var(--hdp-emerald); text-decoration: underline; padding: 0; cursor: pointer; font: inherit; }
+.check { display: flex; gap: 9px; align-items: flex-start; font-weight: 500; color: var(--hdp-text); cursor: pointer; }
+.check input { width: auto; margin-top: 3px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--hdp-border); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--hdp-text); }
+.chip.on { background: var(--hdp-emerald); color: #fff; border-color: var(--hdp-emerald); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.table-wrap { overflow-x: auto; }
+table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--hdp-muted); padding: 8px 10px; border-bottom: 1px solid var(--hdp-border); white-space: nowrap; }
+.table td { padding: 10px; border-bottom: 1px solid #eef1f0; vertical-align: top; }
+.table tr.click { cursor: pointer; }
+.table tr.click:hover td { background: #f6f8f7; }
+.statut { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.statut-EN_COURS_PAIEMENT, .statut-ATTENTE_VIREMENT { background: #fff4dc; color: #8c5a00; }
+.statut-ACOMPTE_VERSE { background: #e3f2fd; color: #0c5394; }
+.statut-CONFIRMEE { background: #e3f5ec; color: #0b5e38; }
+.statut-TERMINEE { background: #eceff1; color: #455a64; }
+.statut-ANNULEE { background: #fdecea; color: #a61c1c; }
+.totaux { display: grid; gap: 6px; font-size: 14px; }
+.totaux div { display: flex; justify-content: space-between; gap: 10px; }
+.totaux .grand { font-size: 17px; font-weight: 800; color: var(--hdp-emerald); border-top: 1px solid var(--hdp-border); padding-top: 8px; }
+.kpi { background: #fff; border: 1px solid var(--hdp-border); border-radius: 12px; padding: 14px 16px; }
+.kpi span { display: block; font-size: 12px; color: var(--hdp-muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi strong { font-family: var(--font-display); font-size: 22px; color: var(--hdp-emerald); }
+.empty { padding: 26px; text-align: center; color: var(--hdp-muted); }
+.field-hint { font-size: 12px; color: var(--hdp-muted); margin-top: 4px; }
+dialog.modal { border: none; border-radius: 14px; padding: 0; max-width: 520px; width: calc(100% - 28px); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog.modal::backdrop { background: rgba(4, 36, 30, .45); }
+.modal-body { padding: 20px; display: grid; gap: 12px; }
+.modal-body h3 { margin: 0; }

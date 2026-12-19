@@ -1,0 +1,96 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ApiService, messageErreur } from '../../core/api.service';
+import { LIBELLE_STATUT, PIPES } from '../../core/format';
+import { ReservationListe } from '../../core/models';
+
+/** Liste des réservations (recherche) ou des sommes à percevoir (soldes et cautions). */
+@Component({
+  selector: 'app-reservations-page',
+  standalone: true,
+  imports: [CommonModule, FormsModule, ...PIPES],
+  template: `
+    <div class="page-head">
+      <div>
+        <h1>{{ aPercevoir ? 'À percevoir' : 'Réservations' }}</h1>
+        <p *ngIf="aPercevoir">Soldes restant dus et cautions à encaisser ou restituer, par date d'événement.</p>
+      </div>
+      <div class="kpi" *ngIf="aPercevoir"><span>Total des soldes</span><strong>{{ totalSoldes | fcfa }}</strong></div>
+    </div>
+
+    <form class="card filtres" *ngIf="!aPercevoir" (ngSubmit)="charger()">
+      <div><label>Recherche</label><input name="q" [(ngModel)]="q" placeholder="Nom, téléphone, référence…" /></div>
+      <div><label>Du</label><input name="du" type="date" [(ngModel)]="du" /></div>
+      <div><label>Au</label><input name="au" type="date" [(ngModel)]="au" /></div>
+      <div>
+        <label>Statut</label>
+        <select name="statut" [(ngModel)]="statut">
+          <option value="">Tous</option>
+          <option *ngFor="let s of statuts" [value]="s[0]">{{ s[1] }}</option>
+        </select>
+      </div>
+      <button class="btn btn-emerald">Rechercher</button>
+    </form>
+
+    <div class="alert alert-error" *ngIf="erreur">{{ erreur }}</div>
+    <section class="card">
+      <div class="table-wrap">
+        <table class="table">
+          <tr><th>Événement</th><th>Client</th><th>Type</th><th>Statut</th><th class="right">Total</th><th class="right">Reste</th><th>Caution</th></tr>
+          <tr class="click" *ngFor="let r of liste" (click)="ouvrir(r.id)">
+            <td><strong>{{ r.debut | dateCourte }}</strong> {{ r.debut | heure }}<div class="muted small">{{ r.reference }}<span *ngIf="r.joursRestants !== undefined"> · J-{{ r.joursRestants }}</span></div></td>
+            <td>{{ r.client.prenom }} {{ r.client.nom }}<div class="muted small">{{ r.client.telephone }}<span *ngIf="r.client.nbAnnulations >= 2" class="risque"> · ⚠ {{ r.client.nbAnnulations }} annul.</span></div></td>
+            <td>{{ r.typeEvenement.nom }}<div class="muted small">{{ r.zone?.nom || 'Sans espace' }}<span *ngIf="r.creneau"> · {{ r.creneau.libelle }}</span></div></td>
+            <td><span class="statut statut-{{ r.statut }}">{{ r.statut | libelle: 'statut' }}</span><div class="muted small">{{ r.canal === 'EN_LIGNE' ? 'En ligne' : 'Guichet' }}</div></td>
+            <td class="right">{{ r.totalFige | fcfa }}</td>
+            <td class="right strong">{{ r.statut === 'ANNULEE' ? '—' : (r.soldeRestant | fcfa) }}</td>
+            <td>{{ r.caution ? (r.caution.statut | libelle: 'caution') : '' }}</td>
+          </tr>
+        </table>
+      </div>
+      <div class="empty" *ngIf="charge && !liste.length">Aucune réservation.</div>
+    </section>
+  `,
+  styles: [`
+    .filtres { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+    @media (max-width: 900px) { .filtres { grid-template-columns: 1fr 1fr; } }
+    .risque { color: var(--hdp-danger); font-weight: 700; }
+  `],
+})
+export class ReservationsPageComponent implements OnInit {
+  aPercevoir = false;
+  liste: ReservationListe[] = [];
+  charge = false;
+  erreur = '';
+  q = '';
+  du = '';
+  au = '';
+  statut = '';
+  statuts = Object.entries(LIBELLE_STATUT);
+
+  constructor(private readonly api: ApiService, private readonly route: ActivatedRoute, private readonly router: Router) {}
+
+  get totalSoldes() {
+    return this.liste.reduce((s, r) => s + (r.statut === 'ANNULEE' ? 0 : r.soldeRestant), 0);
+  }
+
+  ngOnInit() {
+    this.aPercevoir = !!this.route.snapshot.data['aPercevoir'];
+    this.charger();
+  }
+
+  charger() {
+    this.erreur = '';
+    const obs = this.aPercevoir ? this.api.aPercevoir() : this.api.reservations({ q: this.q, du: this.du, au: this.au, statut: this.statut });
+    obs.subscribe({
+      next: (l) => { this.liste = l; this.charge = true; },
+      error: (e) => (this.erreur = messageErreur(e)),
+    });
+  }
+
+  ouvrir(id: string) {
+    this.router.navigate(['/gestion/reservations', id]);
+  }
+}

@@ -2,8 +2,8 @@ import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiService } from '../../core/services/api.service';
-import { SiteContent } from '../../core/models/booking.models';
+import { ApiService } from '../../core/api.service';
+import { Media } from '../../core/models';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 
 @Component({
@@ -13,10 +13,20 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
   template: `
     <!-- HERO VITRINE DYNAMIQUE AVEC VIDÉO & BARRE DE RÉSERVATION RAPIDE -->
     <section class="hero-showcase">
+      <img
+        *ngIf="heroImage as h"
+        class="hero-video"
+        [src]="h.url"
+        [attr.srcset]="h.srcset"
+        sizes="100vw"
+        [alt]="h.texteAlt"
+        fetchpriority="high"
+      />
       <video
+        *ngIf="!heroImage"
         #heroVideo
         class="hero-video"
-        [src]="mediaUrl(content.heroVideoUrl)"
+        [src]="heroVideoUrl"
         autoplay
         muted
         [muted]="true"
@@ -58,9 +68,10 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
               </label>
               <select [(ngModel)]="quickSpace">
                 <option value="">Tous les espaces</option>
-                <option value="SALLE">Salle Prestige — 1 500 000 FCFA</option>
-                <option value="JARDIN">Jardin Prestige — 750 000 FCFA</option>
-                <option value="SHOOTING">Shooting — 100 000 FCFA</option>
+                <option value="SALLE">Salle Prestige</option>
+                <option value="JARDIN">Jardin Prestige</option>
+                <option value="PISCINE">Espace Piscine</option>
+                <option value="SHOOTING">Shooting photo / vidéo</option>
               </select>
             </div>
 
@@ -116,14 +127,17 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
           <article class="showcase-card featured-card" appRevealOnScroll="up" [revealDelay]="0">
             <div class="card-photo photo-salle">
               <img
-                *ngIf="content.spaceImages['SALLE']"
-                [src]="mediaUrl(content.spaceImages['SALLE'])"
+                *ngIf="photo('SALLE') as p"
+                [src]="p.miniature"
+                [attr.srcset]="p.srcset"
+                sizes="(max-width: 760px) 100vw, 400px"
+                loading="lazy"
                 alt="Salle Prestige"
                 class="card-img"
               />
               <span class="photo-badge badge-gold">★ Le plus demandé</span>
               <span class="price-pill">1 500 000 FCFA</span>
-              <div class="photo-placeholder-text" *ngIf="!content.spaceImages['SALLE']">
+              <div class="photo-placeholder-text" *ngIf="!photo('SALLE')">
                 Salle Prestige
               </div>
             </div>
@@ -147,14 +161,17 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
           <article class="showcase-card" appRevealOnScroll="up" [revealDelay]="120">
             <div class="card-photo photo-jardin">
               <img
-                *ngIf="content.spaceImages['JARDIN']"
-                [src]="mediaUrl(content.spaceImages['JARDIN'])"
+                *ngIf="photo('JARDIN') as p"
+                [src]="p.miniature"
+                [attr.srcset]="p.srcset"
+                sizes="(max-width: 760px) 100vw, 400px"
+                loading="lazy"
                 alt="Jardin Prestige"
                 class="card-img"
               />
               <span class="photo-badge">Plein air</span>
               <span class="price-pill">750 000 FCFA</span>
-              <div class="photo-placeholder-text" *ngIf="!content.spaceImages['JARDIN']">
+              <div class="photo-placeholder-text" *ngIf="!photo('JARDIN')">
                 Jardin Prestige
               </div>
             </div>
@@ -178,14 +195,17 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
           <article class="showcase-card" appRevealOnScroll="up" [revealDelay]="240">
             <div class="card-photo photo-shooting">
               <img
-                *ngIf="content.spaceImages['SHOOTING']"
-                [src]="mediaUrl(content.spaceImages['SHOOTING'])"
+                *ngIf="photo('SHOOTING') as p"
+                [src]="p.miniature"
+                [attr.srcset]="p.srcset"
+                sizes="(max-width: 760px) 100vw, 400px"
+                loading="lazy"
                 alt="Prestation Shooting"
                 class="card-img"
               />
               <span class="photo-badge">Créneau dédié</span>
               <span class="price-pill">100 000 FCFA</span>
-              <div class="photo-placeholder-text" *ngIf="!content.spaceImages['SHOOTING']">
+              <div class="photo-placeholder-text" *ngIf="!photo('SHOOTING')">
                 Espace Shooting
               </div>
             </div>
@@ -280,21 +300,20 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
         <div class="section-header" appRevealOnScroll="up">
           <span class="section-tag">GALERIE DU COMPLEXE</span>
           <h2>Plongez dans notre atmosphère</h2>
-          <p *ngIf="content.gallery.length === 0">
-            Ajoutez vos photos depuis l'Espace Gestion → Vitrine &amp; Médias.
-          </p>
+          
         </div>
 
-        <div class="gallery-grid" *ngIf="content.gallery.length > 0; else defaultGallery">
+        <div class="gallery-grid" *ngIf="galerie.length > 0; else defaultGallery">
           <div
-            *ngFor="let item of content.gallery; let i = index"
+            *ngFor="let item of galerie; let i = index"
             class="gallery-slot has-photo"
             [class.slot-large]="i === 0"
             appRevealOnScroll="zoom"
             [revealDelay]="i * 80"
           >
-            <img [src]="mediaUrl(item.url)" [alt]="item.caption || 'Hawa Djeman Prestige'" />
-            <span class="gallery-caption" *ngIf="item.caption">{{ item.caption }}</span>
+            <img *ngIf="item.type === 'IMAGE'" [src]="i === 0 ? item.url : item.miniature" [attr.srcset]="item.srcset" [attr.sizes]="i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 100vw, 25vw'" [alt]="item.texteAlt || item.legende || 'Hawa Djeman Prestige'" loading="lazy" />
+            <video *ngIf="item.type === 'VIDEO'" [src]="item.url" muted loop playsinline autoplay></video>
+            <span class="gallery-caption" *ngIf="item.legende">{{ item.legende }}</span>
           </div>
         </div>
 
@@ -725,7 +744,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       padding: 16px;
     }
     .gallery-slot.has-photo { border-style: solid; border-color: rgba(197, 165, 90, 0.4); padding: 0; }
-    .gallery-slot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+    .gallery-slot img, .gallery-slot video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
     .gallery-slot.has-photo:hover img { transform: scale(1.06); }
     .gallery-caption {
       position: absolute;
@@ -778,15 +797,20 @@ export class HomePageComponent implements OnInit, AfterViewInit {
   quickDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   quickSpace = '';
 
-  content: SiteContent = {
+  content = {
     heroEyebrow: 'KALABAN ADÉKÉNÉ • BAMAKO, MALI',
     heroTitle: "L'écrin d'exception pour vos événements inoubliables",
     heroSubtitle:
       "Mariages, baptêmes, galas, conférences ou shootings privés : découvrez les espaces modulables de Hawa Djeman Prestige, pensés pour allier raffinement, confort et sérénité.",
-    heroVideoUrl: 'assets/media/hero-bg.mp4',
-    spaceImages: { SALLE: '', JARDIN: '', SHOOTING: '' },
-    gallery: [],
   };
+  /** Vidéo par défaut tant qu'aucune bannière n'est configurée dans Gestion › Photos & vitrine. */
+  heroVideoUrl = 'assets/media/hero-bg.mp4';
+  heroImage: Media | null = null;
+  galerie: Media[] = [];
+  private photosZones: Media[] = [];
+  private photosTypes: Media[] = [];
+  private zoneIds: Record<string, string> = {};
+  private typeIds: Record<string, string> = {};
 
   constructor(
     private readonly api: ApiService,
@@ -794,13 +818,32 @@ export class HomePageComponent implements OnInit, AfterViewInit {
   ) { }
 
   ngOnInit(): void {
-    this.api.getSiteContent().subscribe({
-      next: (data) => {
-        this.content = data;
+    this.api.site().subscribe({
+      next: (site) => {
+        this.content = { ...this.content, ...site.textes };
+        const hero = site.hero[0];
+        if (hero?.type === 'VIDEO') this.heroVideoUrl = hero.url;
+        this.heroImage = hero?.type === 'IMAGE' ? hero : null;
+        this.galerie = site.galerie;
+        this.photosZones = site.zones;
+        this.photosTypes = site.typesEvenement;
         setTimeout(() => this.playHeroVideo(), 50);
       },
       error: () => { },
     });
+    this.api.catalogue().subscribe({
+      next: (c) => {
+        this.zoneIds = Object.fromEntries(c.zones.map((z) => [z.code, z.id]));
+        this.typeIds = Object.fromEntries(c.types.map((t) => [t.code, t.id]));
+      },
+      error: () => { },
+    });
+  }
+
+  /** Première photo de l'espace (ou du type d'événement pour le shooting). */
+  photo(code: string): Media | undefined {
+    if (this.zoneIds[code]) return this.photosZones.find((m) => m.zoneId === this.zoneIds[code] && m.type === 'IMAGE');
+    return this.photosTypes.find((m) => m.typeEvenementId === this.typeIds[code] && m.type === 'IMAGE');
   }
 
   ngAfterViewInit(): void {
@@ -812,10 +855,6 @@ export class HomePageComponent implements OnInit, AfterViewInit {
     if (this.quickDate) queryParams['date'] = this.quickDate;
     if (this.quickSpace) queryParams['space'] = this.quickSpace;
     this.router.navigate(['/reserver'], { queryParams });
-  }
-
-  mediaUrl(url?: string): string {
-    return this.api.resolveMediaUrl(url);
   }
 
   private playHeroVideo(): void {
