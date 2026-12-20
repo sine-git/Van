@@ -47,6 +47,8 @@
   /* Charte : Montserrat, typographie d'accompagnement (Pinkhoff Caps est réservée au logo). */
   --font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Grands titres (accueil, sections, en-têtes de page). */
+  --font-titre: "dazzle-unicase", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -324,7 +326,7 @@ label {
   flex-wrap: wrap;
   margin-bottom: 24px;
 }
-.page-head h1 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.2rem); }
+.page-head h1 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-family: var(--font-titre); letter-spacing: .01em; }
 .page-head p { margin: 6px 0 0; color: var(--hdp-muted); max-width: 640px; }
 
 .muted { color: var(--hdp-muted); }

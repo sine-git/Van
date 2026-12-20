@@ -375,10 +375,11 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     }
     .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #d4b874; animation: pulseDot 2.2s infinite; }
     .hero h1 {
+      font-family: var(--font-titre);
       font-size: clamp(2.1rem, 5.6vw, 4.4rem);
       font-weight: 700;
-      line-height: 1.08;
-      letter-spacing: -0.03em;
+      line-height: 1.04;
+      letter-spacing: 0.01em;
       margin: 0;
       color: #fff;
       text-wrap: balance;
@@ -530,7 +531,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
       margin-bottom: 14px;
     }
     .section-tag::before, .section-tag::after { content: ""; width: 18px; height: 1px; background: currentColor; opacity: .6; }
-    .section-header h2 { margin: 0 0 14px; font-size: clamp(1.7rem, 4vw, 2.6rem); letter-spacing: -0.025em; text-wrap: balance; }
+    .section-header h2 { font-family: var(--font-titre); margin: 0 0 14px; font-size: clamp(1.7rem, 4vw, 2.6rem); letter-spacing: 0.01em; text-wrap: balance; }
     .section-header p { margin: 0 auto; color: var(--hdp-muted); font-size: 16px; max-width: 580px; }
 
     /* ───── Cartes espaces ───── */
@@ -751,7 +752,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     .cta-lueur { position: absolute; width: 520px; height: 520px; right: -140px; top: -260px; border-radius: 50%; background: radial-gradient(circle, rgba(197, 167, 95, .35), transparent 65%); pointer-events: none; }
     .cta-texte { position: relative; max-width: 560px; }
     .cta-card .section-tag { color: var(--hdp-gold); margin-bottom: 10px; }
-    .cta-card h2 { margin: 0 0 10px; color: #fff; font-size: clamp(1.5rem, 3.4vw, 2.2rem); letter-spacing: -.025em; }
+    .cta-card h2 { font-family: var(--font-titre); margin: 0 0 10px; color: #fff; font-size: clamp(1.5rem, 3.4vw, 2.2rem); letter-spacing: .01em; }
     .cta-card p { margin: 0; color: rgba(214, 226, 222, .78); font-size: 15.5px; }
     .cta-card p a { color: var(--hdp-gold-light); font-weight: 600; text-decoration: none; white-space: nowrap; }
     .cta-card .btn { position: relative; }
