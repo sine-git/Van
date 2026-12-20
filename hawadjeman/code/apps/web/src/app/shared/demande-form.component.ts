@@ -119,7 +119,7 @@ import { DemandeForm } from './demande-form';
       transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
     }
     .zone:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
-    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 3px rgba(201,169,92,.25), var(--sh-2); }
+    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 3px rgba(197, 167, 95,.25), var(--sh-2); }
     .zone.on::after {
       content: "";
       position: absolute;
@@ -128,13 +128,13 @@ import { DemandeForm } from './demande-form';
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: var(--hdp-gold-grad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1606' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat;
+      background: var(--hdp-gold-grad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23082823' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat;
       box-shadow: 0 4px 12px rgba(0,0,0,.25);
       animation: coche .35s var(--ease) both;
     }
     @keyframes coche { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
     .zone img, .zone-ph { width: 100%; height: 124px; object-fit: cover; display: block; border-radius: 13px; }
-    .zone-ph { background: radial-gradient(circle at 30% 20%, #1a5a49, #04241e 75%); color: #f1e2b8; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+    .zone-ph { background: radial-gradient(circle at 30% 20%, #245540, #082823 75%); color: #ece1c1; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
     .zone-txt { padding: 12px 8px 8px; display: grid; gap: 3px; }
     .zone-txt strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--hdp-emerald); }
     .dispo { font-size: 12px; font-weight: 600; color: var(--hdp-success); }

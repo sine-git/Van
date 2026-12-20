@@ -5,11 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Media } from '../../core/models';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
+import { VisionneuseComponent } from '../../shared/visionneuse.component';
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, RevealOnScrollDirective],
+  imports: [CommonModule, FormsModule, RouterLink, RevealOnScrollDirective, VisionneuseComponent],
   template: `
     <!-- HÉROS : VIDÉO PLEIN ÉCRAN & RÉSERVATION RAPIDE -->
     <section class="hero">
@@ -249,12 +250,20 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
             [class.slot-large]="i === 0"
             appRevealOnScroll="zoom"
             [revealDelay]="i * 80"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="'Agrandir : ' + (item.legende || 'photo ' + (i + 1))"
+            (click)="photoOuverte = i"
+            (keydown.enter)="photoOuverte = i"
           >
+            <span class="loupe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
             <img *ngIf="item.type === 'IMAGE'" [src]="i === 0 ? item.url : item.miniature" [attr.srcset]="item.srcset" [attr.sizes]="i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 100vw, 25vw'" [alt]="item.texteAlt || item.legende || 'Hawa Djeman Prestige'" loading="lazy" />
             <video *ngIf="item.type === 'VIDEO'" [src]="item.url" muted loop playsinline autoplay></video>
             <span class="gallery-caption" *ngIf="item.legende">{{ item.legende }}</span>
           </div>
         </div>
+
+        <app-visionneuse [medias]="galerie" [(index)]="photoOuverte"></app-visionneuse>
 
         <ng-template #defaultGallery>
           <div class="gallery-grid">
@@ -290,8 +299,8 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       to { opacity: 1; transform: none; filter: none; }
     }
     @keyframes pulseDot {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(232, 196, 104, .7); }
-      70% { box-shadow: 0 0 0 9px rgba(232, 196, 104, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 184, 116, .7); }
+      70% { box-shadow: 0 0 0 9px rgba(212, 184, 116, 0); }
     }
     @keyframes molette {
       0% { opacity: 0; transform: translateY(-3px); }
@@ -306,7 +315,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       position: relative;
       overflow: hidden;
       isolation: isolate;
-      background: #04241e;
+      background: #082823;
       color: #fff;
       min-height: max(640px, 100svh);
       padding: calc(var(--header-h) + 40px) 0 120px;
@@ -327,8 +336,8 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       inset: 0;
       z-index: -2;
       background:
-        radial-gradient(120% 80% at 50% 45%, rgba(3, 24, 20, .42) 0%, rgba(3, 24, 20, .8) 100%),
-        linear-gradient(180deg, rgba(3, 22, 18, .7) 0%, rgba(3, 22, 18, .15) 30%, rgba(3, 22, 18, .35) 65%, #031c17 100%);
+        radial-gradient(120% 80% at 50% 45%, rgba(5, 28, 24, .42) 0%, rgba(5, 28, 24, .8) 100%),
+        linear-gradient(180deg, rgba(5, 26, 22, .7) 0%, rgba(5, 26, 22, .15) 30%, rgba(5, 26, 22, .35) 65%, #051c18 100%);
     }
     .hero-grain {
       position: absolute;
@@ -355,7 +364,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       border-radius: 999px;
       background: rgba(255, 255, 255, .08);
       border: 1px solid rgba(255, 255, 255, .16);
-      color: #f3e1ad;
+      color: #e9dbb3;
       font-size: 11.5px;
       font-weight: 600;
       letter-spacing: .2em;
@@ -364,16 +373,16 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
-    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #e8c468; animation: pulseDot 2.2s infinite; }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #d4b874; animation: pulseDot 2.2s infinite; }
     .hero h1 {
-      font-size: clamp(2.5rem, 6.6vw, 5.2rem);
-      font-weight: 600;
-      line-height: 1.02;
-      letter-spacing: -0.04em;
+      font-size: clamp(2.1rem, 5.6vw, 4.4rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
       margin: 0;
       color: #fff;
       text-wrap: balance;
-      background: linear-gradient(180deg, #ffffff 30%, #f1e2b8 100%);
+      background: linear-gradient(180deg, #ffffff 30%, #ece1c1 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -408,16 +417,16 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
     .quick-field {
       padding: 10px 16px 8px;
       border-radius: 16px;
-      background: rgba(3, 24, 20, .35);
+      background: rgba(5, 28, 24, .35);
       border: 1px solid rgba(255, 255, 255, .06);
       transition: background .25s var(--ease), border-color .25s var(--ease);
     }
-    .quick-field:focus-within { background: rgba(3, 24, 20, .55); border-color: rgba(201, 169, 92, .5); }
+    .quick-field:focus-within { background: rgba(5, 28, 24, .55); border-color: rgba(197, 167, 95, .5); }
     .quick-field label {
       display: flex;
       align-items: center;
       gap: 7px;
-      color: #e6cf8f;
+      color: #dcc792;
       font-size: 10.5px;
       font-weight: 600;
       text-transform: uppercase;
@@ -439,7 +448,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       box-shadow: none !important;
     }
     .quick-field select { background-position: right 0 center; padding-right: 24px; }
-    .quick-field select option { background: #06251f; color: #fff; }
+    .quick-field select option { background: #082823; color: #fff; }
     .quick-btn { height: auto; min-height: 58px; padding: 0 26px; border-radius: 16px; font-size: 15px; white-space: nowrap; }
     .quick-btn svg { width: 17px; height: 17px; transition: transform .25s var(--ease); }
     .quick-btn:hover svg { transform: translateX(3px); }
@@ -454,7 +463,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
     }
     .scroll-cue:hover { opacity: 1; }
     .souris { display: block; width: 24px; height: 38px; border: 1.6px solid rgba(255, 255, 255, .6); border-radius: 14px; position: relative; }
-    .souris span { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 3px; background: #e6cf8f; animation: molette 1.8s infinite var(--ease); }
+    .souris span { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 3px; background: #dcc792; animation: molette 1.8s infinite var(--ease); }
 
     @media (max-width: 780px) {
       .hero { padding-bottom: 110px; }
@@ -482,7 +491,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       font-family: var(--font-display);
       font-size: 2.3rem;
       font-weight: 600;
-      letter-spacing: -0.04em;
+      letter-spacing: -0.03em;
       line-height: 1;
       background: var(--hdp-gold-grad);
       -webkit-background-clip: text;
@@ -521,7 +530,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       margin-bottom: 14px;
     }
     .section-tag::before, .section-tag::after { content: ""; width: 18px; height: 1px; background: currentColor; opacity: .6; }
-    .section-header h2 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.4vw, 3rem); letter-spacing: -0.035em; text-wrap: balance; }
+    .section-header h2 { margin: 0 0 14px; font-size: clamp(1.7rem, 4vw, 2.6rem); letter-spacing: -0.025em; text-wrap: balance; }
     .section-header p { margin: 0 auto; color: var(--hdp-muted); font-size: 16px; max-width: 580px; }
 
     /* ───── Cartes espaces ───── */
@@ -538,8 +547,8 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       box-shadow: var(--sh-1);
       transition: transform .5s var(--ease), box-shadow .5s var(--ease), border-color .5s var(--ease);
     }
-    .space-card:hover { transform: translateY(-8px); box-shadow: var(--sh-3); border-color: rgba(201, 169, 92, .45); }
-    .space-card.featured { box-shadow: 0 0 0 1px rgba(201, 169, 92, .5), var(--sh-2); }
+    .space-card:hover { transform: translateY(-8px); box-shadow: var(--sh-3); border-color: rgba(197, 167, 95, .45); }
+    .space-card.featured { box-shadow: 0 0 0 1px rgba(197, 167, 95, .5), var(--sh-2); }
     .space-photo {
       position: relative;
       aspect-ratio: 4 / 3;
@@ -552,10 +561,10 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
     .space-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, transparent 35%, transparent 60%, rgba(0,0,0,.45) 100%); }
     .space-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
     .space-card:hover .space-photo img { transform: scale(1.07); }
-    .ph-salle { background: radial-gradient(circle at 30% 20%, #1a5a49, #04241e 70%); }
+    .ph-salle { background: radial-gradient(circle at 30% 20%, #245540, #082823 70%); }
     .ph-jardin { background: radial-gradient(circle at 30% 20%, #2f6b4c, #0b3b2c 70%); }
     .ph-shooting { background: radial-gradient(circle at 30% 20%, #7d6530, #1d322c 70%); }
-    .ph-text { position: relative; z-index: 1; font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; color: #f1e2b8; letter-spacing: -.01em; }
+    .ph-text { position: relative; z-index: 1; font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; color: #ece1c1; letter-spacing: -.01em; }
     .photo-badge {
       position: absolute;
       top: 14px;
@@ -571,7 +580,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
-    .photo-badge.gold { background: var(--hdp-gold-grad); color: #1d1606; border-color: transparent; }
+    .photo-badge.gold { background: var(--hdp-gold-grad); color: #082823; border-color: transparent; }
     .price-pill {
       position: absolute;
       right: 14px;
@@ -583,7 +592,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       font-family: var(--font-display);
       font-size: 15px;
       font-weight: 600;
-      background: rgba(3, 24, 20, .55);
+      background: rgba(5, 28, 24, .55);
       border: 1px solid rgba(255, 255, 255, .15);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -602,7 +611,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: rgba(201, 169, 92, .18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a7a33' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 11px no-repeat;
+      background: rgba(197, 167, 95, .18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c7337' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 11px no-repeat;
     }
     .space-cta {
       display: flex;
@@ -631,20 +640,20 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
     }
     .fleche svg { width: 17px; height: 17px; }
     .space-cta:hover { background: var(--hdp-emerald); color: #fff; border-color: var(--hdp-emerald); }
-    .space-cta:hover .fleche { transform: translateX(2px) rotate(-45deg); background: var(--hdp-gold-grad); color: #1d1606; }
+    .space-cta:hover .fleche { transform: translateX(2px) rotate(-45deg); background: var(--hdp-gold-grad); color: #082823; }
 
     /* ───── Section sombre (expérience) ───── */
     .section-dark {
       overflow: hidden;
-      background: linear-gradient(180deg, #04241e 0%, #031c17 100%);
+      background: linear-gradient(180deg, #082823 0%, #051c18 100%);
       color: #fff;
     }
     .section-dark .section-header h2 { color: #fff; }
     .section-dark .section-header p { color: rgba(214, 226, 222, .72); }
     .section-dark .section-tag { color: var(--hdp-gold); }
     .orbe { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
-    .orbe-1 { width: 480px; height: 480px; left: -160px; top: -120px; background: rgba(201, 169, 92, .16); }
-    .orbe-2 { width: 520px; height: 520px; right: -200px; bottom: -220px; background: rgba(28, 120, 94, .28); }
+    .orbe-1 { width: 480px; height: 480px; left: -160px; top: -120px; background: rgba(197, 167, 95, .16); }
+    .orbe-2 { width: 520px; height: 520px; right: -200px; bottom: -220px; background: rgba(38, 98, 74, .28); }
     .services-grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     @media (max-width: 900px) { .services-grid { grid-template-columns: 1fr; } }
     .service-box {
@@ -657,7 +666,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       -webkit-backdrop-filter: blur(10px);
       transition: transform .45s var(--ease), border-color .45s var(--ease), background .45s var(--ease);
     }
-    .service-box:hover { transform: translateY(-6px); border-color: rgba(201, 169, 92, .45); background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); }
+    .service-box:hover { transform: translateY(-6px); border-color: rgba(197, 167, 95, .45); background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); }
     .service-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 36px; }
     .service-icon {
       width: 54px;
@@ -665,12 +674,12 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       border-radius: 16px;
       display: grid;
       place-items: center;
-      color: #1d1606;
+      color: #082823;
       background: var(--hdp-gold-grad);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 14px 30px -10px rgba(201, 169, 92, .6);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 14px 30px -10px rgba(197, 167, 95, .6);
     }
     .service-icon svg { width: 25px; height: 25px; }
-    .service-num { font-family: var(--font-display); font-size: 2.6rem; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(201, 169, 92, .45); }
+    .service-num { font-family: var(--font-display); font-size: 2.6rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(197, 167, 95, .45); }
     .service-box h3 { margin: 0 0 10px; color: #fff; font-size: 1.3rem; }
     .service-box p { margin: 0; font-size: 14.5px; color: rgba(214, 226, 222, .72); line-height: 1.7; }
 
@@ -680,7 +689,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       position: relative;
       overflow: hidden;
       border-radius: 22px;
-      background: radial-gradient(circle at 30% 20%, #134b3d, #04241e 75%);
+      background: radial-gradient(circle at 30% 20%, #1a4534, #082823 75%);
       display: grid;
       place-items: center;
       color: rgba(241, 226, 184, .8);
@@ -689,8 +698,13 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       text-align: center;
       padding: 16px;
     }
-    .gallery-slot:not(.has-photo)::before { content: ""; position: absolute; inset: 10px; border: 1px dashed rgba(201, 169, 92, .3); border-radius: 16px; }
-    .gallery-slot.has-photo { padding: 0; }
+    .gallery-slot:not(.has-photo)::before { content: ""; position: absolute; inset: 10px; border: 1px dashed rgba(197, 167, 95, .3); border-radius: 16px; }
+    .gallery-slot.has-photo { padding: 0; cursor: zoom-in; }
+    .gallery-slot.has-photo:focus-visible { outline: 3px solid var(--hdp-gold); outline-offset: 3px; }
+    .loupe { position: absolute; z-index: 2; top: 12px; right: 12px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(5, 28, 24,.45); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transform: scale(.85); transition: opacity .3s var(--ease), transform .3s var(--ease); }
+    .loupe svg { width: 16px; height: 16px; }
+    .gallery-slot:hover .loupe, .gallery-slot:focus-visible .loupe { opacity: 1; transform: none; }
+    @media (hover: none) { .loupe { opacity: 1; transform: none; } }
     .gallery-slot img, .gallery-slot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
     .gallery-slot.has-photo:hover img { transform: scale(1.06); }
     .gallery-caption {
@@ -704,7 +718,7 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       font-size: 13px;
       font-weight: 500;
       text-align: left;
-      background: rgba(3, 24, 20, .5);
+      background: rgba(5, 28, 24, .5);
       border: 1px solid rgba(255, 255, 255, .14);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -730,14 +744,14 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
       flex-wrap: wrap;
       padding: clamp(32px, 5vw, 56px);
       border-radius: 32px;
-      background: linear-gradient(135deg, #0d4436 0%, #04241e 60%);
+      background: linear-gradient(135deg, #1a4534 0%, #082823 60%);
       color: #fff;
       box-shadow: var(--sh-3);
     }
-    .cta-lueur { position: absolute; width: 520px; height: 520px; right: -140px; top: -260px; border-radius: 50%; background: radial-gradient(circle, rgba(201, 169, 92, .35), transparent 65%); pointer-events: none; }
+    .cta-lueur { position: absolute; width: 520px; height: 520px; right: -140px; top: -260px; border-radius: 50%; background: radial-gradient(circle, rgba(197, 167, 95, .35), transparent 65%); pointer-events: none; }
     .cta-texte { position: relative; max-width: 560px; }
     .cta-card .section-tag { color: var(--hdp-gold); margin-bottom: 10px; }
-    .cta-card h2 { margin: 0 0 10px; color: #fff; font-size: clamp(1.7rem, 3.8vw, 2.5rem); letter-spacing: -.035em; }
+    .cta-card h2 { margin: 0 0 10px; color: #fff; font-size: clamp(1.5rem, 3.4vw, 2.2rem); letter-spacing: -.025em; }
     .cta-card p { margin: 0; color: rgba(214, 226, 222, .78); font-size: 15.5px; }
     .cta-card p a { color: var(--hdp-gold-light); font-weight: 600; text-decoration: none; white-space: nowrap; }
     .cta-card .btn { position: relative; }
@@ -772,6 +786,8 @@ export class HomePageComponent implements OnInit, AfterViewInit {
     return grandEcran && !reseauLent ? 'assets/media/hero-bg-1080.mp4' : 'assets/media/hero-bg-720.mp4';
   }
   heroImage: Media | null = null;
+  /** Photo de la galerie ouverte en grand (null = fermée). */
+  photoOuverte: number | null = null;
   galerie: Media[] = [];
   private photosZones: Media[] = [];
   private photosTypes: Media[] = [];

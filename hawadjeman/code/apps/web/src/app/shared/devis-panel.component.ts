@@ -43,9 +43,9 @@ import { Devis } from '../core/models';
     .devis { position: relative; overflow: hidden; box-shadow: var(--sh-2); }
     .devis::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--hdp-gold-grad); }
     h3 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
-    h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--hdp-gold-grad); box-shadow: 0 0 0 4px rgba(201,169,92,.18); }
+    h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--hdp-gold-grad); box-shadow: 0 0 0 4px rgba(197, 167, 95,.18); }
     .lignes { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 12px; }
-    .lignes td { padding: 9px 0; border-bottom: 1px dashed rgba(4,36,30,.12); }
+    .lignes td { padding: 9px 0; border-bottom: 1px dashed rgba(8, 40, 35,.12); }
   `],
 })
 export class DevisPanelComponent {

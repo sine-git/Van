@@ -94,7 +94,7 @@ const ICONES: Record<string, string> = {
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 14px;
-      color: #1d1606;
+      color: #082823;
       background: var(--hdp-gold-grad);
       box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
     }
@@ -120,11 +120,11 @@ const ICONES: Record<string, string> = {
       transition: background .2s var(--ease), color .2s var(--ease);
     }
     svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
-    nav a:hover { background: rgba(4, 36, 30, .05); color: var(--hdp-emerald); }
+    nav a:hover { background: rgba(8, 40, 35, .05); color: var(--hdp-emerald); }
     nav a.on {
       background: var(--hdp-emerald-grad);
       color: #fff;
-      box-shadow: 0 8px 20px -10px rgba(4, 36, 30, .8);
+      box-shadow: 0 8px 20px -10px rgba(8, 40, 35, .8);
     }
     nav a.on svg { opacity: 1; stroke: var(--hdp-gold-light); }
     .out {

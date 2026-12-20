@@ -1,43 +1,52 @@
 /* ═══════════════════════════════════════════════════════════════
    Hawa Djeman Prestige — système visuel
-   Émeraude profond + or champagne, surfaces chaudes, verre dépoli.
+   Couleurs de la charte graphique (novembre 2026) :
+     primaires   #082823 (75 %) · #09332C (5 %) · #C5A75F (25 %)
+     secondaires #2F0310 · #1A4534 · #C6BA94 · #CC5600
    ═══════════════════════════════════════════════════════════════ */
 :root {
-  /* Marque */
-  --hdp-emerald: #04241e;
-  --hdp-emerald-2: #0a3a30;
-  --hdp-emerald-3: #12503f;
-  --hdp-emerald-light: #0b3a30;
-  --hdp-gold: #c9a95c;
-  --hdp-gold-light: #e6cf8f;
-  --hdp-gold-dark: #9a7a33;
-  --hdp-gold-grad: linear-gradient(135deg, #ecd79c 0%, #cdaa5e 45%, #a8863a 100%);
-  --hdp-emerald-grad: linear-gradient(135deg, #0d4436 0%, #04241e 100%);
+  /* Marque — couleurs primaires de la charte */
+  --hdp-emerald: #082823;
+  --hdp-emerald-2: #09332c;
+  --hdp-emerald-3: #1a4534;
+  --hdp-emerald-light: #09332c;
+  --hdp-gold: #c5a75f;
+  --hdp-gold-light: #dcc792;
+  --hdp-gold-dark: #8c7337;
+  --hdp-gold-grad: linear-gradient(135deg, #e2cd96 0%, #c5a75f 45%, #a4884a 100%);
+  --hdp-emerald-grad: linear-gradient(135deg, #1a4534 0%, #082823 100%);
+
+  /* Couleurs secondaires de la charte (à utiliser avec les primaires) */
+  --hdp-bordeaux: #2f0310;
+  --hdp-vert: #1a4534;
+  --hdp-sable: #c6ba94;
+  --hdp-orange: #cc5600;
 
   /* Surfaces & texte */
-  --hdp-ivory: #f5f4ef;
+  --hdp-ivory: #f6f4ee;
   --hdp-surface: #ffffff;
-  --hdp-surface-2: #fafaf7;
-  --hdp-border: rgba(4, 36, 30, 0.09);
-  --hdp-border-strong: rgba(4, 36, 30, 0.16);
-  --hdp-text: #13201c;
-  --hdp-muted: #5f6f6a;
+  --hdp-surface-2: #faf9f5;
+  --hdp-border: rgba(8, 40, 35, 0.09);
+  --hdp-border-strong: rgba(8, 40, 35, 0.16);
+  --hdp-text: #0f2a24;
+  --hdp-muted: #5c6c66;
   --hdp-success: #0e7a48;
-  --hdp-danger: #c0392b;
+  --hdp-danger: #b8432f;
 
   /* Rythme */
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 20px;
   --r-xl: 28px;
-  --sh-1: 0 1px 2px rgba(4, 36, 30, 0.04), 0 1px 3px rgba(4, 36, 30, 0.04);
-  --sh-2: 0 1px 2px rgba(4, 36, 30, 0.04), 0 10px 30px -10px rgba(4, 36, 30, 0.14);
-  --sh-3: 0 2px 6px rgba(4, 36, 30, 0.05), 0 30px 70px -20px rgba(4, 36, 30, 0.32);
+  --sh-1: 0 1px 2px rgba(8, 40, 35, 0.04), 0 1px 3px rgba(8, 40, 35, 0.04);
+  --sh-2: 0 1px 2px rgba(8, 40, 35, 0.04), 0 10px 30px -10px rgba(8, 40, 35, 0.14);
+  --sh-3: 0 2px 6px rgba(8, 40, 35, 0.05), 0 30px 70px -20px rgba(8, 40, 35, 0.32);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --header-h: 72px;
 
-  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Charte : Montserrat, typographie d'accompagnement (Pinkhoff Caps est réservée au logo). */
+  --font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -55,7 +64,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 15px;
+  font-size: 14.5px;
   background: var(--hdp-ivory);
   color: var(--hdp-text);
   line-height: 1.6;
@@ -64,19 +73,19 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-::selection { background: rgba(201, 169, 92, 0.32); color: var(--hdp-emerald); }
+::selection { background: rgba(197, 167, 95, 0.32); color: var(--hdp-emerald); }
 
 /* Barres de défilement discrètes */
-* { scrollbar-width: thin; scrollbar-color: rgba(4, 36, 30, 0.22) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(8, 40, 35, 0.22) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgba(4, 36, 30, 0.2); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: rgba(4, 36, 30, 0.35); }
+::-webkit-scrollbar-thumb { background: rgba(8, 40, 35, 0.2); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(8, 40, 35, 0.35); }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--hdp-emerald);
 }
 
@@ -146,21 +155,21 @@ a { color: var(--hdp-emerald-3); }
 
 .btn-gold {
   background: var(--hdp-gold-grad);
-  color: #1d1606;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px -6px rgba(168, 134, 58, 0.7);
+  color: #082823;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px -6px rgba(164, 136, 74, 0.7);
 }
 .btn-gold:hover:not(:disabled) {
   filter: brightness(1.05) saturate(1.05);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 28px -8px rgba(168, 134, 58, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 28px -8px rgba(164, 136, 74, 0.8);
 }
 
 .btn-emerald {
   background: var(--hdp-emerald-grad);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px -8px rgba(4, 36, 30, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px -8px rgba(8, 40, 35, 0.7);
 }
 .btn-emerald:hover:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 26px -10px rgba(4, 36, 30, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 26px -10px rgba(8, 40, 35, 0.8);
   filter: brightness(1.15);
 }
 
@@ -189,7 +198,7 @@ a { color: var(--hdp-emerald-3); }
   border: none;
   color: var(--hdp-emerald-3);
   text-decoration: underline;
-  text-decoration-color: rgba(18, 80, 63, 0.35);
+  text-decoration-color: rgba(26, 69, 52, 0.35);
   text-underline-offset: 3px;
   padding: 0;
   cursor: pointer;
@@ -220,10 +229,10 @@ a { color: var(--hdp-emerald-3); }
   opacity: 0.85;
 }
 
-.badge-pending, .statut-EN_COURS_PAIEMENT, .statut-ATTENTE_VIREMENT { background: #fdf3dc; color: #8a5a00; }
+.badge-pending, .statut-EN_COURS_PAIEMENT, .statut-ATTENTE_VIREMENT { background: #fbece0; color: #a84700; }
 .badge-deposit, .statut-ACOMPTE_VERSE { background: #e6f0fb; color: #0c5394; }
 .badge-paid, .statut-CONFIRMEE { background: #e2f4ea; color: #0b5e38; }
-.statut-TERMINEE { background: #edf0f1; color: #455a64; }
+.statut-TERMINEE { background: #f1ede1; color: #6a6043; }
 .badge-cancelled, .statut-ANNULEE { background: #fcebe9; color: #a61c1c; }
 
 /* ───── Formulaires ───── */
@@ -258,13 +267,13 @@ input[type="checkbox"], input[type="radio"] {
 }
 input[type="file"] { padding: 9px 12px; background: var(--hdp-surface); }
 
-input:hover, select:hover, textarea:hover { border-color: rgba(4, 36, 30, 0.28); }
+input:hover, select:hover, textarea:hover { border-color: rgba(8, 40, 35, 0.28); }
 
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--hdp-gold);
   background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(201, 169, 92, 0.2);
+  box-shadow: 0 0 0 4px rgba(197, 167, 95, 0.2);
 }
 input::placeholder, textarea::placeholder { color: #9aa7a3; }
 
@@ -343,7 +352,7 @@ label {
 }
 .alert-error { background: #fdf1ef; border-color: #f3cdc7; border-left-color: #c0392b; color: #8e1d12; }
 .alert-ok { background: #eef8f2; border-color: #c4e6d2; border-left-color: #0e7a48; color: #0b5e38; }
-.alert-warn { background: #fdf7e8; border-color: #f0dfb2; border-left-color: #c9a95c; color: #7a4f00; }
+.alert-warn { background: #fdf3ea; border-color: #f3d3b8; border-left-color: #cc5600; color: #8a3f00; }
 .alert-info { background: #eff5f3; border-color: #d3e3de; border-left-color: var(--hdp-emerald-3); color: var(--hdp-emerald); }
 
 .check {
@@ -374,7 +383,7 @@ label {
   background: var(--hdp-emerald-grad);
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 6px 16px -8px rgba(4, 36, 30, 0.7);
+  box-shadow: 0 6px 16px -8px rgba(8, 40, 35, 0.7);
 }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -399,7 +408,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   border-bottom: 1px solid var(--hdp-border);
   white-space: nowrap;
 }
-.table td { padding: 13px 14px; border-bottom: 1px solid rgba(4, 36, 30, 0.06); vertical-align: top; }
+.table td { padding: 13px 14px; border-bottom: 1px solid rgba(8, 40, 35, 0.06); vertical-align: top; }
 .table tr:last-child td { border-bottom: none; }
 .table tr.click { cursor: pointer; transition: background 0.15s; }
 .table tr.click:hover td { background: #f6f8f5; }
@@ -434,7 +443,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   width: 90px;
   height: 90px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 169, 92, 0.22), transparent 70%);
+  background: radial-gradient(circle, rgba(197, 167, 95, 0.22), transparent 70%);
 }
 .kpi span { display: block; font-size: 11.5px; font-weight: 600; color: var(--hdp-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
 .kpi strong { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--hdp-emerald); }
@@ -453,7 +462,7 @@ dialog.modal {
   color: var(--hdp-text);
 }
 dialog.modal[open] { animation: hdpModalIn 0.35s var(--ease) both; }
-dialog.modal::backdrop { background: rgba(3, 22, 18, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+dialog.modal::backdrop { background: rgba(5, 26, 22, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 @keyframes hdpModalIn {
   from { opacity: 0; transform: translateY(14px) scale(0.97); }
   to { opacity: 1; transform: none; }
@@ -474,7 +483,7 @@ dialog.modal::backdrop { background: rgba(3, 22, 18, 0.5); backdrop-filter: blur
   font-weight: 700;
   color: var(--hdp-gold-light);
   background: var(--hdp-emerald-grad);
-  box-shadow: 0 6px 14px -6px rgba(4, 36, 30, 0.7);
+  box-shadow: 0 6px 14px -6px rgba(8, 40, 35, 0.7);
 }
 .eyebrow {
   display: inline-block;

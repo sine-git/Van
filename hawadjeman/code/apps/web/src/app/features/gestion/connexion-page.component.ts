@@ -31,8 +31,8 @@ import { AuthService } from '../../core/auth.service';
     .fond {
       min-height: calc(100vh - var(--header-h));
       background:
-        radial-gradient(700px 420px at 15% 10%, rgba(201, 169, 92, .18), transparent 60%),
-        radial-gradient(800px 500px at 90% 90%, rgba(18, 80, 63, .16), transparent 60%);
+        radial-gradient(700px 420px at 15% 10%, rgba(197, 167, 95, .18), transparent 60%),
+        radial-gradient(800px 500px at 90% 90%, rgba(26, 69, 52, .16), transparent 60%);
       display: grid;
       align-items: center;
     }
@@ -53,7 +53,7 @@ import { AuthService } from '../../core/auth.service';
     .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--hdp-gold-dark); }
     .box h1 { margin: 6px 0 4px; font-size: 1.7rem; }
     .box p { margin: 0; }
-    .logo { height: 96px; margin: 0 auto; border-radius: 18px; box-shadow: 0 14px 30px -14px rgba(4,36,30,.6); }
+    .logo { height: 96px; margin: 0 auto; border-radius: 18px; box-shadow: 0 14px 30px -14px rgba(8, 40, 35,.6); }
     @media (max-width: 480px) { .box { padding: 28px 20px; } }
   `],
 })

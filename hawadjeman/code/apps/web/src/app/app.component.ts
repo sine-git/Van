@@ -90,10 +90,10 @@ import { filter } from 'rxjs';
       top: 0;
       z-index: 40;
       color: #fff;
-      background: rgba(4, 30, 25, 0.82);
+      background: rgba(6, 32, 28, 0.82);
       backdrop-filter: saturate(160%) blur(18px);
       -webkit-backdrop-filter: saturate(160%) blur(18px);
-      border-bottom: 1px solid rgba(201, 169, 92, 0.18);
+      border-bottom: 1px solid rgba(197, 167, 95, 0.18);
       box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
       transition: background 0.45s var(--ease), border-color 0.45s var(--ease), box-shadow 0.45s var(--ease);
     }
@@ -126,7 +126,7 @@ import { filter } from 'rxjs';
       border-radius: 12px;
       object-fit: contain;
       flex-shrink: 0;
-      box-shadow: 0 0 0 1px rgba(201, 169, 92, 0.35), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 0 1px rgba(197, 167, 95, 0.35), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
     }
     .brand-text { min-width: 0; }
     .brand-name {
@@ -134,7 +134,7 @@ import { filter } from 'rxjs';
       font-weight: 600;
       letter-spacing: 0.18em;
       font-size: 15px;
-      background: linear-gradient(120deg, #f3e1ad, #c9a95c 60%, #e9d293);
+      background: linear-gradient(120deg, #e9dbb3, #c5a75f 60%, #dcc792);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -174,7 +174,7 @@ import { filter } from 'rxjs';
       margin-left: -2.5px;
       border-radius: 50%;
       background: var(--hdp-gold);
-      box-shadow: 0 0 10px rgba(201, 169, 92, 0.9);
+      box-shadow: 0 0 10px rgba(197, 167, 95, 0.9);
     }
     .nav-links a.nav-cta {
       display: inline-flex;
@@ -183,13 +183,13 @@ import { filter } from 'rxjs';
       margin-left: 8px;
       padding: 10px 18px;
       font-weight: 600;
-      color: #1d1606;
+      color: #082823;
       background: var(--hdp-gold-grad);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 22px -8px rgba(201, 169, 92, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 22px -8px rgba(197, 167, 95, 0.9);
       transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
     }
     .nav-cta svg { width: 15px; height: 15px; transition: transform 0.25s var(--ease); }
-    .nav-links a.nav-cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 28px -8px rgba(201, 169, 92, 1); }
+    .nav-links a.nav-cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 28px -8px rgba(197, 167, 95, 1); }
     .nav-cta:hover svg { transform: translateX(3px); }
 
     /* Bouton menu (mobile) qui se change en croix */
@@ -202,7 +202,7 @@ import { filter } from 'rxjs';
       width: 44px;
       height: 44px;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(201, 169, 92, 0.35);
+      border: 1px solid rgba(197, 167, 95, 0.35);
       border-radius: 14px;
       cursor: pointer;
       padding: 0;
@@ -225,7 +225,7 @@ import { filter } from 'rxjs';
     @media (max-width: 820px) {
       .menu-toggle { display: flex; }
       .brand-sub { display: none; }
-      .topbar.ouvert { background: rgba(4, 30, 25, 0.96); }
+      .topbar.ouvert { background: rgba(6, 32, 28, 0.96); }
       .nav-links {
         position: absolute;
         top: calc(100% + 8px);
@@ -237,8 +237,8 @@ import { filter } from 'rxjs';
         gap: 4px;
         padding: 12px;
         border-radius: 22px;
-        background: rgba(6, 36, 30, 0.97);
-        border: 1px solid rgba(201, 169, 92, 0.22);
+        background: rgba(8, 40, 35, 0.97);
+        border: 1px solid rgba(197, 167, 95, 0.22);
         box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
         opacity: 0;
         transform: translateY(-10px) scale(0.98);
@@ -271,7 +271,7 @@ import { filter } from 'rxjs';
     .footer {
       position: relative;
       overflow: hidden;
-      background: radial-gradient(1200px 400px at 85% -10%, rgba(201, 169, 92, 0.12), transparent 60%), #031c17;
+      background: radial-gradient(1200px 400px at 85% -10%, rgba(197, 167, 95, 0.12), transparent 60%), #051c18;
       color: rgba(214, 226, 222, 0.75);
       font-size: 14px;
       padding: 64px 0 28px;
@@ -283,7 +283,7 @@ import { filter } from 'rxjs';
       left: 0;
       right: 0;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(201, 169, 92, 0.6), transparent);
+      background: linear-gradient(90deg, transparent, rgba(197, 167, 95, 0.6), transparent);
     }
     .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 40px; }
     .footer-brand p { max-width: 360px; margin: 18px 0 0; line-height: 1.7; }
