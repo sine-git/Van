@@ -115,7 +115,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     <!-- NOS ESPACES -->
     <section id="espaces" class="section">
       <div class="container">
-        <div class="section-header" appRevealOnScroll="up">
+        <div class="section-header grand" appRevealOnScroll="up">
           <span class="section-tag">Nos espaces &amp; prestations</span>
           <h2>Des cadres modulables pour chaque moment fort</h2>
           <p>Réservez un espace ou combinez la Salle et le Jardin pour privatiser l'intégralité du complexe.</p>
@@ -196,7 +196,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
       <div class="orbe orbe-1" aria-hidden="true"></div>
       <div class="orbe orbe-2" aria-hidden="true"></div>
       <div class="container">
-        <div class="section-header" appRevealOnScroll="up">
+        <div class="section-header grand" appRevealOnScroll="up">
           <span class="section-tag">L'expérience Hawa Djeman</span>
           <h2>Un accompagnement clé en main, sans stress</h2>
           <p>De la demande de devis au jour J, tout se fait en ligne ou au guichet, en toute transparence.</p>
@@ -240,7 +240,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     <!-- GALERIE (configurable dans Gestion › Photos & vitrine) -->
     <section class="section">
       <div class="container">
-        <div class="section-header" appRevealOnScroll="up">
+        <div class="section-header grand" appRevealOnScroll="up">
           <span class="section-tag">Galerie du complexe</span>
           <h2>Plongez dans notre atmosphère</h2>
         </div>
@@ -351,7 +351,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     }
     .hero-inner { width: 100%; }
     .hero-content {
-      max-width: 900px;
+      max-width: 980px;
       margin: 0 auto;
       text-align: center;
       display: flex;
@@ -395,12 +395,14 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     /* « pour vos événements » reste sur une seule ligne. */
     .hero h1 .insecable { white-space: nowrap; }
     .hero-lead {
-      font-size: clamp(15px, 1.9vw, 18px);
-      color: rgba(236, 244, 241, .85);
-      line-height: 1.7;
+      font-size: clamp(17px, 2.2vw, 22px);
+      font-weight: 700;
+      color: rgba(236, 244, 241, .92);
+      line-height: 1.6;
       margin: 24px 0 40px;
-      max-width: 640px;
-      text-wrap: pretty;
+      max-width: 940px;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
+      text-wrap: balance;
     }
 
     /* Barre de réservation rapide en verre */
@@ -494,10 +496,10 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     .stat-item { display: flex; align-items: center; gap: 14px; padding: 18px 20px; position: relative; }
     .stat-item + .stat-item::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 1px; background: var(--hdp-border); }
     .stat-item strong {
-      font-family: var(--font-display);
+      font-family: var(--font-titre);
       font-size: 2.3rem;
-      font-weight: 600;
-      letter-spacing: -0.03em;
+      font-weight: 700;
+      letter-spacing: 0.01em;
       line-height: 1;
       background: var(--hdp-gold-grad);
       -webkit-background-clip: text;
@@ -538,6 +540,11 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     .section-tag::before, .section-tag::after { content: ""; width: 18px; height: 1px; background: currentColor; opacity: .6; }
     .section-header h2 { font-family: var(--font-titre); margin: 0 0 14px; font-size: clamp(1.7rem, 4vw, 2.6rem); letter-spacing: 0.01em; text-wrap: balance; }
     .section-header p { margin: 0 auto; color: var(--hdp-muted); font-size: 16px; max-width: 580px; }
+    /* En-têtes de section agrandis (expérience, galerie). */
+    .section-header.grand { max-width: 900px; }
+    .section-header.grand h2 { font-size: clamp(2rem, 5.4vw, 3.6rem); line-height: 1.08; }
+    .section-header.grand .section-tag { font-size: clamp(13px, 1.4vw, 16px); gap: 12px; margin-bottom: 18px; }
+    .section-header.grand .section-tag::before, .section-header.grand .section-tag::after { width: 28px; }
 
     /* ───── Cartes espaces ───── */
     .spaces-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
@@ -654,6 +661,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
       background: linear-gradient(180deg, #082823 0%, #051c18 100%);
       color: #fff;
     }
+
     .section-dark .section-header h2 { color: #fff; }
     .section-dark .section-header p { color: rgba(214, 226, 222, .72); }
     .section-dark .section-tag { color: var(--hdp-gold); }
@@ -685,7 +693,7 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
       box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 14px 30px -10px rgba(197, 167, 95, .6);
     }
     .service-icon svg { width: 25px; height: 25px; }
-    .service-num { font-family: var(--font-display); font-size: 2.6rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(197, 167, 95, .45); }
+    .service-num { font-family: var(--font-titre); font-size: 2.6rem; font-weight: 700; letter-spacing: .02em; line-height: 1; background: var(--hdp-gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; opacity: .85; }
     .service-box h3 { margin: 0 0 10px; color: #fff; font-size: 1.3rem; }
     .service-box p { margin: 0; font-size: 14.5px; color: rgba(214, 226, 222, .72); line-height: 1.7; }
 
