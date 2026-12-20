@@ -10,4 +10,5 @@ process.env.DATABASE_URL = 'postgresql://hawadjeman:hawadjeman@localhost:5432/ha
 process.env.TACHES_DESACTIVEES = 'true';
 process.env.PAYMENT_PROVIDER = 'simulator';
 process.env.STORAGE_DRIVER = 'local';
+process.env.STORAGE_PUBLIC_URL = 'http://localhost:4100/media';
 process.env.STORAGE_LOCAL_DIR = join(__dirname, '..', 'uploads-test');

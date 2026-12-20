@@ -32,8 +32,8 @@ export function messageErreur(e: unknown): string {
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  readonly hote = `${window.location.protocol}//${window.location.hostname}:4100`;
-  readonly base = `${this.hote}/api/v1`;
+  /** Même adresse que le site : en développement, le serveur Angular relaie /api et /media vers l'API (proxy.conf.json). */
+  readonly base = '/api/v1';
 
   constructor(private readonly http: HttpClient) {}
 
