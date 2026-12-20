@@ -46,7 +46,9 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
             <span>{{ content.heroEyebrow }}</span>
           </div>
 
-          <h1 class="entree" style="--d: 120ms">{{ content.heroTitle }}</h1>
+          <h1 class="entree" style="--d: 120ms">
+            <ng-container *ngFor="let morceau of titreHero"><span *ngIf="morceau.insecable; else texteLibre" class="insecable">{{ morceau.texte }}</span><ng-template #texteLibre>{{ morceau.texte }}</ng-template></ng-container>
+          </h1>
 
           <p class="hero-lead entree" style="--d: 240ms">{{ content.heroSubtitle }}</p>
 
@@ -376,7 +378,8 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
     .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #d4b874; animation: pulseDot 2.2s infinite; }
     .hero h1 {
       font-family: var(--font-titre);
-      font-size: clamp(2.1rem, 5.6vw, 4.4rem);
+      /* Plafonné pour que « pour vos événements » tienne sur une ligne, même sur téléphone. */
+      font-size: min(clamp(2.1rem, 5.6vw, 4.4rem), calc((100vw - 56px) / 14));
       font-weight: 700;
       line-height: 1.04;
       letter-spacing: 0.01em;
@@ -389,6 +392,8 @@ import { VisionneuseComponent } from '../../shared/visionneuse.component';
       -webkit-text-fill-color: transparent;
       filter: drop-shadow(0 8px 30px rgba(0, 0, 0, .35));
     }
+    /* « pour vos événements » reste sur une seule ligne. */
+    .hero h1 .insecable { white-space: nowrap; }
     .hero-lead {
       font-size: clamp(15px, 1.9vw, 18px);
       color: rgba(236, 244, 241, .85);
@@ -789,6 +794,18 @@ export class HomePageComponent implements OnInit, AfterViewInit {
   heroImage: Media | null = null;
   /** Photo de la galerie ouverte en grand (null = fermée). */
   photoOuverte: number | null = null;
+
+  /** Découpe le titre pour que « pour vos événements » ne soit jamais coupé en fin de ligne. */
+  get titreHero(): { texte: string; insecable: boolean }[] {
+    const titre = this.content.heroTitle ?? '';
+    const groupe = /pour vos événements/i.exec(titre);
+    if (!groupe) return [{ texte: titre, insecable: false }];
+    return [
+      { texte: titre.slice(0, groupe.index), insecable: false },
+      { texte: groupe[0], insecable: true },
+      { texte: titre.slice(groupe.index + groupe[0].length), insecable: false },
+    ].filter((m) => m.texte);
+  }
   galerie: Media[] = [];
   private photosZones: Media[] = [];
   private photosTypes: Media[] = [];
