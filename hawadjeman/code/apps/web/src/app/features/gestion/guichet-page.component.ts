@@ -90,6 +90,10 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
   styles: [`
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
     @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+    /* Le résumé reste visible pendant le défilement (colonne de droite). */
+    .layout > aside { position: sticky; top: calc(var(--header-h) + 20px); max-height: calc(100vh - var(--header-h) - 40px); overflow-y: auto; border-radius: var(--r-lg); scrollbar-width: none; }
+    .layout > aside::-webkit-scrollbar { display: none; }
+    @media (max-width: 1100px) { .layout > aside { position: static; max-height: none; overflow: visible; } }
     .full { width: 100%; margin-top: 12px; padding: 12px; }
     hr { border: none; border-top: 1px solid var(--hdp-border); margin: 16px 0; }
   `],

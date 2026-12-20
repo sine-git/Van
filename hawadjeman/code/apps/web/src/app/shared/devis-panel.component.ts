@@ -40,7 +40,7 @@ import { Devis } from '../core/models';
     </div>
   `,
   styles: [`
-    .devis { position: sticky; top: calc(var(--header-h) + 20px); overflow: hidden; box-shadow: var(--sh-2); }
+    .devis { position: relative; overflow: hidden; box-shadow: var(--sh-2); }
     .devis::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--hdp-gold-grad); }
     h3 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
     h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--hdp-gold-grad); box-shadow: 0 0 0 4px rgba(201,169,92,.18); }
