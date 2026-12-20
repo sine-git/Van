@@ -18,6 +18,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     <div class="container page">
       <div class="page-head">
         <div>
+          <span class="eyebrow">Réservation en ligne</span>
           <h1>Réserver chez Hawa Djeman Prestige</h1>
           <p>Prix et disponibilité en temps réel. Paiement intégral par Orange Money, Moov Money, Wave, ou virement.</p>
         </div>
@@ -30,7 +31,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
           <app-demande-form [f]="f" [disponibilites]="disponibilites" (change)="recalculer()" (dateChange)="chargerDispos($event)"></app-demande-form>
 
           <section class="card">
-            <h2>5. Vos coordonnées</h2>
+            <h2 class="etape"><span class="n">{{ f.type?.zoneObligatoire ? 5 : 4 }}</span>Vos coordonnées</h2>
             <div class="grid-3">
               <div><label>Prénom *</label><input [(ngModel)]="client.prenom" maxlength="80" autocomplete="given-name" /></div>
               <div><label>Nom *</label><input [(ngModel)]="client.nom" maxlength="80" autocomplete="family-name" /></div>
@@ -41,7 +42,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
           </section>
 
           <section class="card">
-            <h2>6. Paiement et conditions</h2>
+            <h2 class="etape"><span class="n">{{ f.type?.zoneObligatoire ? 6 : 5 }}</span>Paiement et conditions</h2>
             <div class="chips">
               <button type="button" class="chip" [class.on]="mode === 'MOBILE_MONEY'" (click)="mode = 'MOBILE_MONEY'">Mobile Money (immédiat)</button>
               <button type="button" class="chip" [class.on]="mode === 'VIREMENT'" (click)="mode = 'VIREMENT'">Virement bancaire</button>
@@ -77,10 +78,11 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     </div>
   `,
   styles: [`
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
     @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
     .full { width: 100%; margin-top: 14px; padding: 13px; font-size: 15px; }
-    .cgu { white-space: pre-wrap; font-size: 12.5px; max-height: 220px; overflow: auto; background: #f6f8f7; padding: 12px; border-radius: 8px; }
+    .cgu { white-space: pre-wrap; font-size: 12.5px; max-height: 220px; overflow: auto; background: var(--hdp-surface-2); border: 1px solid var(--hdp-border); padding: 14px; border-radius: 12px; }
+    .full { min-height: 54px; border-radius: 14px; }
   `],
 })
 export class ReservationPageComponent implements OnInit, OnDestroy {

@@ -1,25 +1,27 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <header class="topbar">
+    <header class="topbar" [class.sur-hero]="accueil && !defile && !menuOpen" [class.ouvert]="menuOpen">
       <div class="container topbar-inner">
         <a routerLink="/" class="brand" (click)="closeMenu()">
           <img src="assets/logo-mark.png" alt="Hawa Djeman Prestige" class="brand-logo" />
           <div class="brand-text">
             <div class="brand-name">HAWA DJEMAN</div>
-            <div class="brand-sub">PRESTIGE • COMPLEXE ÉVÉNEMENTIEL</div>
+            <div class="brand-sub">Prestige · Complexe événementiel</div>
           </div>
         </a>
 
         <button
           type="button"
           class="menu-toggle"
+          [class.croix]="menuOpen"
           [attr.aria-expanded]="menuOpen"
           aria-label="Ouvrir le menu"
           (click)="menuOpen = !menuOpen"
@@ -30,197 +32,307 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         </button>
 
         <nav class="nav-links" [class.open]="menuOpen">
-          <a
-            routerLink="/"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-            (click)="closeMenu()"
-          >
-            Accueil
-          </a>
-          <a
-            routerLink="/reserver"
-            routerLinkActive="active"
-            class="nav-cta"
-            (click)="closeMenu()"
-          >
+          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Accueil</a>
+          <a routerLink="/mes-reservations" routerLinkActive="active" (click)="closeMenu()">Mes réservations</a>
+          <a routerLink="/gestion" routerLinkActive="active" (click)="closeMenu()">Espace gestion</a>
+          <a routerLink="/reserver" routerLinkActive="cta-on" class="nav-cta" (click)="closeMenu()">
             Réserver
-          </a>
-          <a routerLink="/mes-reservations" routerLinkActive="active" (click)="closeMenu()">
-            Mes réservations
-          </a>
-          <a routerLink="/gestion" routerLinkActive="active" (click)="closeMenu()">
-            Espace gestion
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </nav>
       </div>
     </header>
+    <div class="voile" *ngIf="menuOpen" (click)="closeMenu()"></div>
 
-    <main>
+    <main [class.main-accueil]="accueil">
       <router-outlet></router-outlet>
     </main>
 
     <footer class="footer">
-      <div class="container footer-inner">
-        <span>Hawa Djeman Prestige — Sis à Kalaban Adékéné, Bamako</span>
-        <span>Tél : 70 65 25 65 • hawadjemanprestige&#64;gmail.com</span>
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <div class="brand">
+              <img src="assets/logo-mark.png" alt="" class="brand-logo" />
+              <div class="brand-text">
+                <div class="brand-name">HAWA DJEMAN</div>
+                <div class="brand-sub">Prestige · Complexe événementiel</div>
+              </div>
+            </div>
+            <p>Salle, jardin et piscine pour vos mariages, baptêmes, galas, séminaires et shootings, à Kalaban Adékéné.</p>
+          </div>
+          <div>
+            <h4>Explorer</h4>
+            <a routerLink="/">Accueil</a>
+            <a routerLink="/reserver">Réserver une date</a>
+            <a routerLink="/mes-reservations">Mes réservations</a>
+          </div>
+          <div>
+            <h4>Contact</h4>
+            <a href="tel:+22370652565">70 65 25 65</a>
+            <a href="mailto:hawadjemanprestige&#64;gmail.com">hawadjemanprestige&#64;gmail.com</a>
+            <span>Kalaban Adékéné, Bamako — Mali</span>
+          </div>
+        </div>
+        <div class="footer-bas">
+          <span>© {{ annee }} Hawa Djeman Prestige</span>
+          <span>Paiement Orange Money · Moov Money · Wave</span>
+        </div>
       </div>
     </footer>
   `,
   styles: [`
+    :host { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ───── En-tête en verre dépoli ───── */
     .topbar {
-      background: var(--hdp-emerald);
-      color: #fff;
-      border-bottom: 3px solid var(--hdp-gold);
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
+      color: #fff;
+      background: rgba(4, 30, 25, 0.82);
+      backdrop-filter: saturate(160%) blur(18px);
+      -webkit-backdrop-filter: saturate(160%) blur(18px);
+      border-bottom: 1px solid rgba(201, 169, 92, 0.18);
+      box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+      transition: background 0.45s var(--ease), border-color 0.45s var(--ease), box-shadow 0.45s var(--ease);
+    }
+    .topbar.sur-hero {
+      background: transparent;
+      border-bottom-color: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     .topbar-inner {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      min-height: 70px;
+      height: var(--header-h);
       gap: 12px;
       position: relative;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       text-decoration: none;
       color: inherit;
       min-width: 0;
     }
     .brand-logo {
-      height: 44px;
-      width: auto;
-      border-radius: 6px;
+      height: 42px;
+      width: 42px;
+      border-radius: 12px;
       object-fit: contain;
       flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(201, 169, 92, 0.35), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
     }
-    .brand-text {
-      min-width: 0;
-    }
+    .brand-text { min-width: 0; }
     .brand-name {
       font-family: var(--font-display);
-      font-weight: 700;
-      letter-spacing: 1.6px;
-      color: var(--hdp-gold);
-      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      font-size: 15px;
+      background: linear-gradient(120deg, #f3e1ad, #c9a95c 60%, #e9d293);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
       white-space: nowrap;
     }
     .brand-sub {
-      font-size: 9.5px;
-      letter-spacing: 2px;
-      color: #dce7e3;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(226, 236, 232, 0.7);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a {
+      position: relative;
+      color: rgba(232, 240, 237, 0.82);
+      text-decoration: none;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.25s var(--ease), background 0.25s var(--ease);
+    }
+    .nav-links a:not(.nav-cta):hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .nav-links a.active:not(.nav-cta) { color: #fff; }
+    .nav-links a.active:not(.nav-cta)::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      border-radius: 50%;
+      background: var(--hdp-gold);
+      box-shadow: 0 0 10px rgba(201, 169, 92, 0.9);
+    }
+    .nav-links a.nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: 8px;
+      padding: 10px 18px;
+      font-weight: 600;
+      color: #1d1606;
+      background: var(--hdp-gold-grad);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 22px -8px rgba(201, 169, 92, 0.9);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    }
+    .nav-cta svg { width: 15px; height: 15px; transition: transform 0.25s var(--ease); }
+    .nav-links a.nav-cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 28px -8px rgba(201, 169, 92, 1); }
+    .nav-cta:hover svg { transform: translateX(3px); }
+
+    /* Bouton menu (mobile) qui se change en croix */
     .menu-toggle {
       display: none;
       flex-direction: column;
       justify-content: center;
+      align-items: center;
       gap: 5px;
-      width: 40px;
-      height: 40px;
-      background: rgba(197, 165, 90, 0.12);
-      border: 1px solid rgba(197, 165, 90, 0.45);
-      border-radius: 8px;
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(201, 169, 92, 0.35);
+      border-radius: 14px;
       cursor: pointer;
-      padding: 8px;
+      padding: 0;
       flex-shrink: 0;
     }
     .menu-toggle span {
       display: block;
       height: 2px;
-      width: 100%;
-      background: var(--hdp-gold);
+      width: 18px;
+      background: var(--hdp-gold-light);
       border-radius: 2px;
+      transition: transform 0.3s var(--ease), opacity 0.2s;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .nav-links a {
-      color: #dce7e3;
-      text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .nav-links a.nav-cta {
-      background: var(--hdp-gold);
-      color: var(--hdp-emerald);
-    }
-    .nav-links a.nav-cta:hover {
-      background: #d5b870;
-      color: var(--hdp-emerald);
-    }
-    .nav-links a.active:not(.nav-cta),
-    .nav-links a:hover:not(.nav-cta) {
-      background: rgba(197, 165, 90, 0.18);
-      color: var(--hdp-gold);
-    }
-    @media (max-width: 768px) {
-      .menu-toggle {
-        display: flex;
-      }
-      .brand-sub {
-        display: none;
-      }
+    .menu-toggle.croix span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-toggle.croix span:nth-child(2) { opacity: 0; }
+    .menu-toggle.croix span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .voile { display: none; }
+
+    @media (max-width: 820px) {
+      .menu-toggle { display: flex; }
+      .brand-sub { display: none; }
+      .topbar.ouvert { background: rgba(4, 30, 25, 0.96); }
       .nav-links {
-        display: none;
         position: absolute;
-        top: 100%;
-        left: -14px;
-        right: -14px;
-        background: var(--hdp-emerald);
-        border-bottom: 3px solid var(--hdp-gold);
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        margin: 0 10px;
         flex-direction: column;
         align-items: stretch;
-        padding: 12px 16px 16px;
-        gap: 8px;
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+        gap: 4px;
+        padding: 12px;
+        border-radius: 22px;
+        background: rgba(6, 36, 30, 0.97);
+        border: 1px solid rgba(201, 169, 92, 0.22);
+        box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+        pointer-events: none;
+        transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
       }
-      .nav-links.open {
-        display: flex;
-      }
-      .nav-links a {
-        text-align: center;
-        padding: 11px 14px;
+      .nav-links.open { opacity: 1; transform: none; pointer-events: auto; }
+      .nav-links a { padding: 14px 16px; font-size: 15.5px; border-radius: 14px; }
+      .nav-links a.active:not(.nav-cta) { background: rgba(255, 255, 255, 0.07); }
+      .nav-links a.active:not(.nav-cta)::after { left: auto; right: 18px; top: 50%; bottom: auto; margin-top: -2.5px; }
+      .nav-links a.nav-cta { margin: 6px 0 0; justify-content: center; padding: 14px; }
+      .voile {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        background: rgba(2, 16, 13, 0.45);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        animation: voile 0.3s var(--ease) both;
       }
     }
-    main {
-      min-height: calc(100vh - 135px);
-      padding: 28px 0 48px;
-    }
+    @keyframes voile { from { opacity: 0; } to { opacity: 1; } }
+
+    main { flex: 1; min-height: 60vh; }
+    /* Sur l'accueil la vidéo passe sous l'en-tête transparent. */
+    main.main-accueil { margin-top: calc(-1 * var(--header-h)); }
+
+    /* ───── Pied de page ───── */
     .footer {
-      background: var(--hdp-emerald);
-      color: #c7d5d0;
-      font-size: 13px;
-      padding: 18px 0;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(1200px 400px at 85% -10%, rgba(201, 169, 92, 0.12), transparent 60%), #031c17;
+      color: rgba(214, 226, 222, 0.75);
+      font-size: 14px;
+      padding: 64px 0 28px;
     }
-    .footer-inner {
+    .footer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(201, 169, 92, 0.6), transparent);
+    }
+    .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 40px; }
+    .footer-brand p { max-width: 360px; margin: 18px 0 0; line-height: 1.7; }
+    .footer h4 {
+      margin: 4px 0 16px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .footer-grid > div:not(.footer-brand) { display: flex; flex-direction: column; gap: 10px; }
+    .footer a { color: rgba(214, 226, 222, 0.8); text-decoration: none; transition: color 0.2s; width: fit-content; word-break: break-word; }
+    .footer a:hover { color: var(--hdp-gold-light); }
+    .footer-bas {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      color: rgba(214, 226, 222, 0.55);
     }
-    @media (max-width: 640px) {
-      .footer-inner {
-        justify-content: center;
-        text-align: center;
-      }
+    @media (max-width: 760px) {
+      .footer { padding-top: 48px; }
+      .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+      .footer-bas { justify-content: center; text-align: center; }
     }
   `],
 })
 export class AppComponent {
   menuOpen = false;
+  accueil = false;
+  defile = false;
+  readonly annee = new Date().getFullYear();
+
+  constructor(router: Router) {
+    router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe((e) => {
+      this.accueil = e.urlAfterRedirects.split(/[?#]/)[0] === '/';
+      this.surDefilement();
+    });
+  }
+
+  @HostListener('window:scroll')
+  surDefilement(): void {
+    this.defile = window.scrollY > 40;
+  }
 
   closeMenu(): void {
     this.menuOpen = false;

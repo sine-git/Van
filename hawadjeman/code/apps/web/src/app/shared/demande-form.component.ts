@@ -13,7 +13,7 @@ import { DemandeForm } from './demande-form';
   template: `
     <div class="stack" (input)="change.emit()" (change)="change.emit()">
       <section class="card">
-        <h2>{{ etape(1) }}Votre événement</h2>
+        <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(1) }}</span>Votre événement</h2>
         <div class="chips">
           <button type="button" class="chip" *ngFor="let t of f.cat.types" [class.on]="t.id === f.typeId" (click)="f.choisirType(t); change.emit()">
             {{ t.nom }}
@@ -35,7 +35,7 @@ import { DemandeForm } from './demande-form';
       </section>
 
       <section class="card" *ngIf="f.type?.zoneObligatoire">
-        <h2>{{ etape(2) }}L'espace</h2>
+        <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(2) }}</span>L'espace</h2>
         <div class="zones">
           <button type="button" *ngFor="let z of f.cat.zones" class="zone" [class.on]="z.id === f.zoneId" (click)="f.zoneId = z.id; change.emit()">
             <img *ngIf="z.photos[0] as p" [src]="p.miniature" [attr.srcset]="p.srcset" sizes="240px" [alt]="p.texteAlt || z.nom" loading="lazy" />
@@ -52,7 +52,7 @@ import { DemandeForm } from './demande-form';
       </section>
 
       <section class="card">
-        <h2>{{ etape(3) }}Date et horaires</h2>
+        <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(3) }}</span>Date et horaires</h2>
         <div class="grid-4">
           <div><label>Date *</label><input type="date" [(ngModel)]="f.date" [min]="minDate" (change)="dateChange.emit(f.date)" /></div>
           <div><label>Début *</label><input type="time" [(ngModel)]="f.heureDebut" step="900" /></div>
@@ -66,7 +66,7 @@ import { DemandeForm } from './demande-form';
       </section>
 
       <section class="card">
-        <h2>{{ etape(4) }}Décoration et options</h2>
+        <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(4) }}</span>Décoration et options</h2>
         <label>Formule de décoration</label>
         <div class="chips">
           <button type="button" class="chip" [class.on]="!f.formuleDecoId" (click)="f.formuleDecoId = ''; change.emit()">Sans décoration</button>
@@ -104,12 +104,39 @@ import { DemandeForm } from './demande-form';
     </div>
   `,
   styles: [`
-    .zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .zone { text-align: left; border: 2px solid var(--hdp-border); border-radius: 12px; overflow: hidden; background: #fff; padding: 0; cursor: pointer; font: inherit; color: inherit; }
-    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 3px rgba(197,165,90,.25); }
-    .zone img, .zone-ph { width: 100%; height: 120px; object-fit: cover; display: block; }
-    .zone-ph { background: linear-gradient(135deg, #04241e, #245c43); color: var(--hdp-gold); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; }
-    .zone-txt { padding: 10px 12px; display: grid; gap: 3px; }
+    .zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+    .zone {
+      position: relative;
+      text-align: left;
+      border: 1px solid var(--hdp-border-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+      padding: 6px;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+      transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+    }
+    .zone:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
+    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 3px rgba(201,169,92,.25), var(--sh-2); }
+    .zone.on::after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--hdp-gold-grad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1606' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 14px no-repeat;
+      box-shadow: 0 4px 12px rgba(0,0,0,.25);
+      animation: coche .35s var(--ease) both;
+    }
+    @keyframes coche { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+    .zone img, .zone-ph { width: 100%; height: 124px; object-fit: cover; display: block; border-radius: 13px; }
+    .zone-ph { background: radial-gradient(circle at 30% 20%, #1a5a49, #04241e 75%); color: #f1e2b8; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+    .zone-txt { padding: 12px 8px 8px; display: grid; gap: 3px; }
+    .zone-txt strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--hdp-emerald); }
     .dispo { font-size: 12px; font-weight: 600; color: var(--hdp-success); }
     .dispo.pris { color: #8c5a00; }
   `],
@@ -125,7 +152,7 @@ export class DemandeFormComponent {
   etape(n: number) {
     if (!this.numeroter) return '';
     const ordre = this.f.type?.zoneObligatoire ? n : n > 2 ? n - 1 : n;
-    return `${ordre}. `;
+    return `${ordre}`;
   }
 
   dispo(zoneId: string) {
