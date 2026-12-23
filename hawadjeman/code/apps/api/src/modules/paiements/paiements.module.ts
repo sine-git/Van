@@ -17,6 +17,7 @@ class SimulationDto {
   @IsIn(['SUCCES', 'ECHEC']) statut: 'SUCCES' | 'ECHEC';
 }
 
+/** Paiement en ligne : demande, suivi, notifications des opérateurs. */
 @Public()
 @Controller('public/paiements')
 export class PaiementsController {

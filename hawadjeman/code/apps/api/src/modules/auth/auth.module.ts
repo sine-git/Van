@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Injectable,
+  Logger,
   Module,
   NotFoundException,
   Param,
@@ -20,6 +21,7 @@ import * as bcrypt from 'bcryptjs';
 import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { AuditService } from '../../common/audit.service';
 import { JetonPersonnel, Public, Roles, Utilisateur } from '../../common/auth';
+import { court } from '../../common/journalisation';
 import { PrismaService } from '../../common/prisma.service';
 
 class ConnexionDto {
@@ -43,8 +45,10 @@ class ModifierUtilisateurDto {
 
 const SELECT_PUBLIC = { id: true, nom: true, identifiant: true, role: true, actif: true, createdAt: true } as const;
 
+/** Comptes du personnel : connexion, création, modification. */
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   /** Anti force brute : 5 échecs par identifiant → blocage 15 min. */
   private readonly echecs = new Map<string, { nb: number; jusqua: number }>();
 
@@ -54,16 +58,22 @@ export class AuthService {
     private readonly audit: AuditService,
   ) {}
 
+  /** Vérifie l'identifiant et le mot de passe, puis remet un jeton. */
   async connexion(dto: ConnexionDto) {
     const cle = dto.identifiant.toLowerCase().trim();
     const e = this.echecs.get(cle);
-    if (e && e.nb >= 5 && e.jusqua > Date.now()) throw new UnauthorizedException('Trop de tentatives, réessayez dans 15 minutes');
+    if (e && e.nb >= 5 && e.jusqua > Date.now()) {
+      this.logger.warn('Connexion refusée : identifiant bloqué après 5 échecs');
+      throw new UnauthorizedException('Trop de tentatives, réessayez dans 15 minutes');
+    }
 
     const u = await this.prisma.utilisateur.findUnique({ where: { identifiant: cle } });
     const ok = u && u.actif && (await bcrypt.compare(dto.motDePasse, u.motDePasseHash));
     if (!u || !ok) {
       const nb = (e && e.jusqua > Date.now() ? e.nb : 0) + 1;
       this.echecs.set(cle, { nb, jusqua: Date.now() + 15 * 60_000 });
+      // La saisie n'est jamais écrite : il arrive qu'on tape son mot de passe à la place de l'identifiant.
+      this.logger.warn(`Échec de connexion (${!u ? 'identifiant inconnu' : !u.actif ? `compte ${court(u.id)} désactivé` : `mauvais mot de passe, compte ${court(u.id)}`}), tentative ${nb}/5`);
       throw new UnauthorizedException('Identifiant ou mot de passe incorrect');
     }
     this.echecs.delete(cle);
@@ -72,6 +82,7 @@ export class AuthService {
     return { jeton: await this.jwt.signAsync(jeton), utilisateur: { id: u.id, nom: u.nom, identifiant: u.identifiant, role: u.role } };
   }
 
+  /** Compte connecté ; refuse un compte désactivé depuis l'émission du jeton. */
   async moi(id: string) {
     const u = await this.prisma.utilisateur.findUnique({ where: { id }, select: SELECT_PUBLIC });
     if (!u || !u.actif) throw new UnauthorizedException('Compte désactivé');
@@ -82,6 +93,7 @@ export class AuthService {
     return this.prisma.utilisateur.findMany({ select: SELECT_PUBLIC, orderBy: { nom: 'asc' } });
   }
 
+  /** Crée un compte ; seule l'empreinte du mot de passe est enregistrée. */
   async creer(dto: CreerUtilisateurDto, auteur: JetonPersonnel) {
     const u = await this.prisma.utilisateur.create({
       data: { nom: dto.nom.trim(), identifiant: dto.identifiant, role: dto.role, motDePasseHash: await bcrypt.hash(dto.motDePasse, 10) },
@@ -91,6 +103,7 @@ export class AuthService {
     return u;
   }
 
+  /** Modifie un compte. Un administrateur ne peut pas se retirer ses propres droits. */
   async modifier(id: string, dto: ModifierUtilisateurDto, auteur: JetonPersonnel) {
     const avant = await this.prisma.utilisateur.findUnique({ where: { id }, select: SELECT_PUBLIC });
     if (!avant) throw new NotFoundException('Utilisateur introuvable');
@@ -115,6 +128,7 @@ export class AuthService {
   }
 }
 
+/** Connexion du personnel. */
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -133,6 +147,7 @@ export class AuthController {
   }
 }
 
+/** Gestion des comptes, réservée à l'administrateur. */
 @Roles('ADMIN')
 @Controller('admin/utilisateurs')
 export class UtilisateursController {

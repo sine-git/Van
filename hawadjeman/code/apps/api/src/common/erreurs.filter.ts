@@ -7,12 +7,14 @@ import { Response } from 'express';
 export class ErreursFilter implements ExceptionFilter {
   private readonly logger = new Logger('Erreurs');
 
+  /** Le motif d'un refus est transmis au log HTTP (res.locals.motif) ; seules les erreurs imprévues ont leur pile. */
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof HttpException) {
       const corps = exception.getResponse();
       const message = typeof corps === 'string' ? corps : (corps as any).message;
+      res.locals.motif = message;
       return res.status(exception.getStatus()).json({
         statusCode: exception.getStatus(),
         message: Array.isArray(message) ? message.join(' • ') : message,
@@ -21,6 +23,7 @@ export class ErreursFilter implements ExceptionFilter {
     }
 
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      res.locals.motif = `Prisma ${exception.code}`;
       if (exception.code === 'P2002') {
         return res.status(HttpStatus.CONFLICT).json({ statusCode: 409, message: 'Cet élément existe déjà' });
       }
@@ -35,6 +38,7 @@ export class ErreursFilter implements ExceptionFilter {
     }
 
     if (estChevauchement(exception)) {
+      res.locals.motif = 'créneau déjà pris (contrainte PostgreSQL)';
       return res
         .status(HttpStatus.CONFLICT)
         .json({ statusCode: 409, message: 'Ce créneau vient d’être pris sur cette zone. Choisissez un autre horaire.' });

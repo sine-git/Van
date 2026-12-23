@@ -6,6 +6,7 @@
 const MINUTE = 60_000;
 export const HEURE = 60 * MINUTE;
 
+/** Décalage local par rapport à UTC, en minutes. */
 export function decalageMinutes(): number {
   return Number(process.env.TZ_OFFSET_MINUTES ?? 0);
 }
@@ -13,6 +14,7 @@ export function decalageMinutes(): number {
 const RE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RE_HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Vrai si « YYYY-MM-DD » désigne un jour qui existe (refuse le 31 février). */
 export function estDateValide(date: string): boolean {
   if (!RE_DATE.test(date)) return false;
   const [y, m, d] = date.split('-').map(Number);
@@ -20,6 +22,7 @@ export function estDateValide(date: string): boolean {
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
+/** Vrai si « HH:mm » est une heure valide. */
 export function estHeureValide(heure: string): boolean {
   return RE_HEURE.test(heure);
 }
@@ -50,6 +53,7 @@ export function heureLocale(instant: Date): string {
   return local.toISOString().slice(11, 16);
 }
 
+/** "09:30" → 570, pour comparer deux heures. */
 export function minutesDepuisMinuit(heure: string): number {
   const [h, m] = heure.split(':').map(Number);
   return h * 60 + m;
@@ -61,10 +65,12 @@ export function bornesJour(date: string): { debut: Date; fin: Date } {
   return { debut, fin: new Date(debut.getTime() + 24 * HEURE) };
 }
 
+/** Ajoute (ou retire, si négatif) des heures. */
 export function ajouterHeures(instant: Date, heures: number): Date {
   return new Date(instant.getTime() + heures * HEURE);
 }
 
+/** Ajoute (ou retire, si négatif) des minutes. */
 export function ajouterMinutes(instant: Date, minutes: number): Date {
   return new Date(instant.getTime() + minutes * MINUTE);
 }
@@ -82,6 +88,7 @@ export function formatDateHeure(instant: Date): string {
   return `${date} à ${heureLocale(instant).replace(':', 'h')}`;
 }
 
+/** "12/01/2027" */
 export function formatDate(instant: Date): string {
   const local = new Date(instant.getTime() + decalageMinutes() * MINUTE);
   return local.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });

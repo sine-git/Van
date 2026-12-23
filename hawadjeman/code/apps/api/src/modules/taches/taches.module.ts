@@ -28,6 +28,7 @@ export class TachesService {
     private readonly notifications: NotificationsService,
   ) {}
 
+  /** Lancée chaque minute ; ignorée si l'exécution précédente n'est pas finie. */
   @Cron(CronExpression.EVERY_MINUTE, { name: 'taches-minute' })
   async chaqueMinute() {
     if (process.env.TACHES_DESACTIVEES === 'true' || this.enCours) return;
@@ -38,17 +39,20 @@ export class TachesService {
         async (tx) => {
           const [{ verrou }] = await tx.$queryRaw<{ verrou: boolean }[]>`SELECT pg_try_advisory_xact_lock(424242) AS verrou`;
           if (verrou) await this.executer();
+          else this.logger.debug('Une autre instance exécute déjà les tâches');
         },
         { timeout: 120_000, maxWait: 5_000 },
       );
     } catch (e) {
-      this.logger.error((e as Error).stack);
+      this.logger.error('Tâches interrompues, nouvel essai dans une minute', (e as Error).stack);
     } finally {
       this.enCours = false;
     }
   }
 
+  /** Exécute toutes les tâches dans l'ordre et renvoie le nombre d'éléments traités par chacune. */
   async executer() {
+    const debut = Date.now();
     const bilan = {
       blocagesExpires: await this.reservations.expirerEnLigne(),
       transactionsExpirees: await this.paiements.expirerAnciennes(),
@@ -58,7 +62,9 @@ export class TachesService {
       messagesEnvoyes: await this.notifications.envoyerEnAttente(),
       codesPurges: (await this.prisma.codeOtp.deleteMany({ where: { expireLe: { lt: ajouterHeures(new Date(), -24) } } })).count,
     };
-    if (Object.values(bilan).some((n) => n > 0)) this.logger.log(JSON.stringify(bilan));
+    // Un log seulement s'il s'est passé quelque chose, sinon une ligne par minute pour rien.
+    const faits = Object.entries(bilan).filter(([, n]) => n > 0);
+    if (faits.length) this.logger.log(`${faits.map(([nom, n]) => `${nom}=${n}`).join(', ')} (${Date.now() - debut} ms)`);
     return bilan;
   }
 }

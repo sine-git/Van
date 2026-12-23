@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Creneau, FormuleDeco, OptionPrestation, TypeEvenement, Zone } from '@prisma/client';
 import { Db } from '../../common/prisma.service';
 import { Parametres } from '../../common/parametres.service';
@@ -13,6 +13,7 @@ import { calculerPrix, ResultatCalcul } from '../tarification/calcul';
 import { Conflit, PlanningService } from '../planning/planning.service';
 import { DemandeReservationDto } from './dto';
 
+/** Résultat de la préparation : tout ce qu'il faut pour afficher un devis ou créer la réservation. */
 export interface DemandePreparee {
   type: TypeEvenement;
   creneau: Creneau | null;
@@ -34,8 +35,11 @@ export interface DemandePreparee {
  */
 @Injectable()
 export class PreparationService {
+  private readonly logger = new Logger(PreparationService.name);
+
   constructor(private readonly planning: PlanningService) {}
 
+  /** Vérifie la demande étape par étape et calcule son prix. Ne modifie rien en base. */
   async preparer(
     db: Db,
     d: DemandeReservationDto,
@@ -120,7 +124,10 @@ export class PreparationService {
       .map((t) => ({ t, score: (t.zoneId ? 2 : 0) + (t.creneauId ? 1 : 0) }))
       .sort((a, b) => b.score - a.score);
     const tarif = candidats[0]?.t;
-    if (!tarif) throw new BadRequestException(`Aucun tarif défini pour ${type.nom}${zone ? ` en ${zone.nom}` : ''} à cette date`);
+    if (!tarif) {
+      this.logger.error(`Tarif manquant : ${type.nom}, ${zone?.nom ?? 'sans espace'}, le ${d.date}. À compléter dans le catalogue`);
+      throw new BadRequestException(`Aucun tarif défini pour ${type.nom}${zone ? ` en ${zone.nom}` : ''} à cette date`);
+    }
 
     const libelleLocation = [
       zone ? `Location ${zone.nom}` : 'Prestation',
@@ -152,9 +159,11 @@ export class PreparationService {
       conflits.push(...fermetures.map<Conflit>((f) => ({ type: 'FERMETURE', debut: f.debut, fin: f.fin, libelle: `Fermé : ${f.motif}` })));
     }
 
+    this.logger.debug(`${type.nom}${zone ? ` / ${zone.nom}` : ''} le ${d.date} : ${calcul.total} FCFA, ${calcul.heuresSup} h sup, ${conflits.length} conflit(s)`);
     return { type, creneau, zone, formuleDeco, options: optionsChoisies, debut, fin, finStandard, finBlocage, calcul, conflits };
   }
 
+  /** Refuse la demande (409) si le créneau est pris ou fermé. */
   exigerDisponible(prep: DemandePreparee) {
     if (prep.conflits.length) {
       const c = prep.conflits[0];

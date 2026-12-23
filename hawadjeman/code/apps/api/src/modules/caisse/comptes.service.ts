@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { MoyenPaiement, NatureEncaissement, Prisma, StatutSession, TypeRecu } from '@prisma/client';
+import { court } from '../../common/journalisation';
 import { Db } from '../../common/prisma.service';
 import { NumerotationService } from '../../common/numerotation.service';
 
@@ -26,8 +27,11 @@ const TYPE_RECU: Record<NatureEncaissement, TypeRecu> = {
  */
 @Injectable()
 export class ComptesService {
+  private readonly logger = new Logger(ComptesService.name);
+
   constructor(private readonly numeros: NumerotationService) {}
 
+  /** Total, payé, reste à payer et caution détenue. La caution n'entre jamais dans le montant payé. */
   async etat(db: Db, reservationId: string) {
     const r = await db.reservation.findUniqueOrThrow({ where: { id: reservationId }, select: { totalFige: true, statut: true } });
     const parNature = await db.encaissement.groupBy({ by: ['nature'], where: { reservationId }, _sum: { montant: true } });
@@ -49,6 +53,10 @@ export class ComptesService {
     return session;
   }
 
+  /**
+   * Enregistre un mouvement d'argent et crée son reçu, dans la transaction de l'appelant.
+   * Un montant négatif est une sortie (remboursement, restitution de caution).
+   */
   async enregistrer(
     tx: Prisma.TransactionClient,
     e: {
@@ -82,20 +90,27 @@ export class ComptesService {
     const recu = await tx.recu.create({
       data: { numero: await this.numeros.suivant(tx, 'REC'), encaissementId: encaissement.id, type: TYPE_RECU[e.nature] },
     });
+    this.logger.log(`${e.nature} ${e.montant} FCFA par ${e.moyen}, réservation ${court(e.reservationId)}, reçu ${recu.numero}`);
     return { encaissement, recu };
   }
 
+  /** Crée la facture de la réservation, ou renvoie celle qui existe déjà. */
   async emettreFacture(tx: Prisma.TransactionClient, reservationId: string) {
     const existante = await tx.facture.findUnique({ where: { reservationId } });
     if (existante) return existante;
     const r = await tx.reservation.findUniqueOrThrow({ where: { id: reservationId }, select: { totalFige: true } });
-    return tx.facture.create({
+    const facture = await tx.facture.create({
       data: { numero: await this.numeros.suivant(tx, 'FAC'), reservationId, montantTotal: r.totalFige },
     });
+    this.logger.log(`Facture ${facture.numero} émise : ${r.totalFige} FCFA`);
+    return facture;
   }
 
+  /** Crée un avoir qui diminue une facture ; un montant nul est ignoré. */
   async emettreAvoir(tx: Prisma.TransactionClient, factureNumero: string, montant: number, motif: string) {
     if (montant <= 0) return null;
-    return tx.avoir.create({ data: { numero: await this.numeros.suivant(tx, 'AV'), factureNumero, montant, motif } });
+    const avoir = await tx.avoir.create({ data: { numero: await this.numeros.suivant(tx, 'AV'), factureNumero, montant, motif } });
+    this.logger.log(`Avoir ${avoir.numero} de ${montant} FCFA sur la facture ${factureNumero}`);
+    return avoir;
   }
 }

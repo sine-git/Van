@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EmplacementMedia, Media, Prisma, TypeMedia } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { AuditService } from '../../common/audit.service';
 import { JetonPersonnel } from '../../common/auth';
+import { court } from '../../common/journalisation';
 import { PrismaService } from '../../common/prisma.service';
 import { creerStockage, Stockage } from './stockage';
 
@@ -48,6 +49,7 @@ export interface MediaPublic {
  */
 @Injectable()
 export class MediasService {
+  private readonly logger = new Logger(MediasService.name);
   readonly stockage: Stockage = creerStockage();
 
   constructor(
@@ -55,6 +57,7 @@ export class MediasService {
     private readonly audit: AuditService,
   ) {}
 
+  /** Contrôle le fichier, crée ses variantes, les dépose dans le stockage puis enregistre le média. */
   async televerser(
     fichier: FichierRecu | undefined,
     meta: { emplacement: EmplacementMedia; zoneId?: string; typeEvenementId?: string; texteAlt?: string; legende?: string },
@@ -64,6 +67,7 @@ export class MediasService {
     if (meta.emplacement === EmplacementMedia.ZONE && !meta.zoneId) throw new BadRequestException('Choisissez la zone de la photo');
     if (meta.emplacement === EmplacementMedia.TYPE_EVENEMENT && !meta.typeEvenementId) throw new BadRequestException("Choisissez le type d'événement");
 
+    const debutTraitement = Date.now();
     const base = `medias/${new Date().toISOString().slice(0, 7).replace('-', '/')}/${randomUUID()}`;
     let donnees: Omit<Prisma.MediaUncheckedCreateInput, 'emplacement' | 'ordre'>;
 
@@ -73,7 +77,8 @@ export class MediasService {
       try {
         image = sharp(fichier.buffer, { failOn: 'error' }).rotate();
         await image.metadata();
-      } catch {
+      } catch (e) {
+        this.logger.warn(`Image illisible (${fichier.mimetype}, ${fichier.size} octets) : ${(e as Error).message}`);
         if (/hei[cf]/.test(fichier.mimetype)) {
           throw new BadRequestException('Photo HEIC (iPhone) non prise en charge : envoyez-la en JPEG (Réglages › Appareil photo › Formats › « Le plus compatible »)');
         }
@@ -126,9 +131,11 @@ export class MediasService {
       },
     });
     await this.audit.tracer(null, { utilisateurId: u.sub, action: 'AJOUT_MEDIA', entite: 'Media', entiteId: media.id, apres: { emplacement: media.emplacement, cle: media.cle } });
+    this.logger.log(`Média ${court(media.id)} ajouté (${media.type}, ${Math.round(fichier.size / 1024)} Ko reçus, ${Date.now() - debutTraitement} ms)`);
     return this.versPublic(media);
   }
 
+  /** Modifie le texte, la visibilité ou l'emplacement d'un média. */
   async modifier(id: string, d: { texteAlt?: string; legende?: string; actif?: boolean; zoneId?: string | null; emplacement?: EmplacementMedia }, u: JetonPersonnel) {
     const m = await this.prisma.media.update({ where: { id }, data: d });
     await this.audit.tracer(null, { utilisateurId: u.sub, action: 'MODIFICATION_MEDIA', entite: 'Media', entiteId: id, apres: d });
@@ -142,6 +149,7 @@ export class MediasService {
     return { ok: true };
   }
 
+  /** Supprime le média en base, puis tous ses fichiers. */
   async supprimer(id: string, u: JetonPersonnel) {
     const m = await this.prisma.media.findUnique({ where: { id } });
     if (!m) throw new NotFoundException('Média introuvable');
@@ -152,6 +160,7 @@ export class MediasService {
     return { ok: true };
   }
 
+  /** Médias d'un emplacement, dans l'ordre d'affichage. */
   async liste(emplacement?: EmplacementMedia, inclureInactifs = true) {
     const medias = await this.prisma.media.findMany({
       where: { ...(emplacement ? { emplacement } : {}), ...(inclureInactifs ? {} : { actif: true }) },
@@ -160,6 +169,7 @@ export class MediasService {
     return medias.map((m) => this.versPublic(m));
   }
 
+  /** Photos visibles, regroupées par espace. */
   async parZone(): Promise<Record<string, MediaPublic[]>> {
     const medias = await this.liste(EmplacementMedia.ZONE, false);
     const groupe: Record<string, MediaPublic[]> = {};
@@ -167,6 +177,7 @@ export class MediasService {
     return groupe;
   }
 
+  /** Forme envoyée au site : adresses complètes et srcset. */
   versPublic(m: Media): MediaPublic {
     const v = (m.variantes ?? {}) as Partial<Record<NomVariante, { cle: string; largeur: number }>>;
     const tailles = (Object.keys(VARIANTES) as NomVariante[]).filter((n) => v[n]);

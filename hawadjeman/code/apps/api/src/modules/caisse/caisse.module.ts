@@ -13,6 +13,7 @@ class ClotureDto {
   @IsOptional() @IsString() @MaxLength(500) commentaire?: string;
 }
 
+/** Routes de la caisse : ouverture, clôture, consultation. */
 @Controller()
 export class CaisseController {
   constructor(private readonly caisse: CaisseService) {}

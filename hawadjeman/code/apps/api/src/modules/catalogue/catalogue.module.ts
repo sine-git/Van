@@ -118,6 +118,7 @@ class CguDto {
   @IsString() @MinLength(20) texteDroitImage: string;
 }
 
+/** Espaces, types d'événement, tarifs, options, paramètres, fermetures et conditions générales. Chaque modification est tracée (et journalisée) par AuditService. */
 @Injectable()
 export class CatalogueService {
   constructor(
@@ -163,10 +164,12 @@ export class CatalogueService {
     };
   }
 
+  /** Trace une modification du catalogue. */
   private async journal(u: JetonPersonnel, action: string, entite: string, entiteId: string, avant: unknown, apres: unknown) {
     await this.audit.tracer(null, { utilisateurId: u.sub, action, entite, entiteId, avant, apres });
   }
 
+  /** Crée (id nul) ou modifie un élément, en gardant ses valeurs avant et après. */
   async enregistrer<T extends { id: string }>(
     u: JetonPersonnel,
     entite: string,
@@ -180,6 +183,7 @@ export class CatalogueService {
     return apres;
   }
 
+  /** Crée ou modifie un espace. */
   zone(u: JetonPersonnel, dto: ZoneDto, id: string | null) {
     if (!id && (!dto.code || !dto.nom || !dto.capacite)) throw new BadRequestException('code, nom et capacité obligatoires');
     return this.enregistrer(u, 'Zone', id, (i) => this.prisma.zone.findUnique({ where: { id: i } }), () =>
@@ -187,6 +191,7 @@ export class CatalogueService {
     );
   }
 
+  /** Crée ou modifie un type d'événement. */
   type(u: JetonPersonnel, dto: TypeEvenementDto, id: string | null) {
     if (!id && (!dto.code || !dto.nom)) throw new BadRequestException('code et nom obligatoires');
     return this.enregistrer(u, 'TypeEvenement', id, (i) => this.prisma.typeEvenement.findUnique({ where: { id: i } }), () =>
@@ -194,6 +199,7 @@ export class CatalogueService {
     );
   }
 
+  /** Crée ou modifie un moment (déjeuner, dîner…). */
   creneau(u: JetonPersonnel, dto: CreneauDto, id: string | null) {
     if (!id && (!dto.typeEvenementId || !dto.code || !dto.libelle || !dto.heureDebut || !dto.heureFinStandard)) {
       throw new BadRequestException('type, code, libellé, heure de début et de fin obligatoires');
@@ -228,6 +234,7 @@ export class CatalogueService {
     });
   }
 
+  /** Crée ou modifie une formule de décoration. */
   formule(u: JetonPersonnel, dto: FormuleDto, id: string | null) {
     if (!id && (!dto.code || !dto.nom || dto.prixParPersonne === undefined)) throw new BadRequestException('code, nom et prix obligatoires');
     return this.enregistrer(u, 'FormuleDeco', id, (i) => this.prisma.formuleDeco.findUnique({ where: { id: i } }), () =>
@@ -235,6 +242,7 @@ export class CatalogueService {
     );
   }
 
+  /** Crée ou modifie une option et les types d'événement qui la proposent. */
   option(u: JetonPersonnel, dto: OptionDto, id: string | null) {
     const { typeIds, ...data } = dto;
     if (!id && (!dto.code || !dto.nom || dto.prix === undefined)) throw new BadRequestException('code, nom et prix obligatoires');
@@ -246,10 +254,12 @@ export class CatalogueService {
     );
   }
 
+  /** Paramètres bruts, pour l'écran d'administration. */
   listeParametres() {
     return this.prisma.parametre.findMany({ orderBy: { cle: 'asc' } });
   }
 
+  /** Valide puis enregistre les paramètres ; seuls ceux qui changent sont tracés. */
   async modifierParametres(u: JetonPersonnel, dto: ParametresDto) {
     return this.prisma.transaction(async (tx) => {
       for (const { cle, valeur } of dto.valeurs) {
@@ -263,10 +273,12 @@ export class CatalogueService {
     });
   }
 
+  /** Fermetures en cours ou à venir. */
   fermetures() {
     return this.prisma.fermeture.findMany({ where: { fin: { gt: new Date() } }, orderBy: { debut: 'asc' }, include: { zone: { select: { nom: true } } } });
   }
 
+  /** Ferme un espace, ou tout le site si aucun espace n'est indiqué. */
   async creerFermeture(u: JetonPersonnel, dto: FermetureDto) {
     const debut = new Date(dto.debut);
     const fin = new Date(dto.fin);
@@ -276,6 +288,7 @@ export class CatalogueService {
     return f;
   }
 
+  /** Supprime une fermeture : la période redevient réservable. */
   async supprimerFermeture(u: JetonPersonnel, id: string) {
     const f = await this.prisma.fermeture.delete({ where: { id } });
     await this.audit.tracer(null, { utilisateurId: u.sub, action: 'SUPPRESSION_FERMETURE', entite: 'Fermeture', entiteId: id, avant: f });
@@ -293,6 +306,7 @@ export class CatalogueService {
   }
 }
 
+/** Lecture publique du catalogue ; écriture réservée à l'administrateur. */
 @Controller()
 export class CatalogueController {
   constructor(private readonly s: CatalogueService) {}

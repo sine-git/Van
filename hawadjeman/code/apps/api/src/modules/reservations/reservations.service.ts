@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   Canal,
   MoyenPaiement,
@@ -16,6 +16,7 @@ import { estChevauchement } from '../../common/erreurs.filter';
 import { NumerotationService } from '../../common/numerotation.service';
 import { Parametres, ParametresService } from '../../common/parametres.service';
 import { Db, PrismaService } from '../../common/prisma.service';
+import { court } from '../../common/journalisation';
 import { normaliserTelephone } from '../../common/telephone';
 import { ajouterHeures, ajouterMinutes, bornesJour, fcfa, formatDateHeure } from '../../common/temps';
 import { ComptesService } from '../caisse/comptes.service';
@@ -58,8 +59,14 @@ export const INCLUDE_DETAIL = {
   creePar: { select: { nom: true } },
 } satisfies Prisma.ReservationInclude;
 
+/**
+ * Vie d'une réservation : devis, création, paiements, annulation, tâches automatiques.
+ * Toute écriture se fait dans une transaction ; les actions sont tracées par AuditService.
+ */
 @Injectable()
 export class ReservationsService {
+  private readonly logger = new Logger(ReservationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly parametres: ParametresService,
@@ -73,6 +80,7 @@ export class ReservationsService {
 
   // ─────────────────────────────── Devis ───────────────────────────────
 
+  /** Prix et disponibilité, sans rien enregistrer. En ligne, le paiement est intégral. */
   async devis(d: DemandeReservationDto, canal: Canal) {
     const p = await this.parametres.lire();
     const prep = await this.preparation.preparer(this.prisma, d, p, {
@@ -81,6 +89,7 @@ export class ReservationsService {
     return this.resumeDevis(prep);
   }
 
+  /** Partie du calcul montrée à l'écran. */
   private resumeDevis(prep: DemandePreparee) {
     return {
       disponible: prep.conflits.length === 0,
@@ -124,6 +133,7 @@ export class ReservationsService {
     };
   }
 
+  /** Crée le client, ou met à jour celui qui a déjà ce numéro. */
   private async enregistrerClient(tx: Prisma.TransactionClient, c: ClientDto) {
     const telephone = normaliserTelephone(c.telephone);
     return tx.client.upsert({
@@ -290,8 +300,10 @@ export class ReservationsService {
     }
   }
 
+  /** Transforme l'erreur PostgreSQL de chevauchement en message lisible. */
   private traduireConflit(e: unknown) {
     if (estChevauchement(e)) {
+      this.logger.warn('Deux demandes simultanées sur le même créneau : la seconde est refusée');
       return new ConflictException('Ce créneau vient d’être pris sur cette zone. Choisissez un autre horaire.');
     }
     return e;
@@ -321,6 +333,7 @@ export class ReservationsService {
             where: { id: r.id },
             data: { statut: StatutReservation.ANNULEE, motifAnnulation: 'Paiement reçu après expiration du délai, créneau déjà repris : à rembourser' },
           });
+          this.logger.error(`${r.reference} : paiement reçu trop tard, créneau repris, à rembourser`);
           await this.audit.tracer(tx, { action: 'PAIEMENT_TARDIF_A_REMBOURSER', entite: 'Reservation', entiteId: r.id });
           return 'A_REMBOURSER';
         }
@@ -332,6 +345,7 @@ export class ReservationsService {
     await tx.client.update({ where: { id: r.clientId }, data: { nbReservations: { increment: 1 } } });
     await this.comptes.emettreFacture(tx, r.id);
     await this.planifierMessages(tx, r.id, await this.parametres.lire(tx));
+    this.logger.log(`${r.reference} confirmée`);
     return 'CONFIRMEE';
   }
 
@@ -397,6 +411,7 @@ export class ReservationsService {
 
   // ─────────────────────────────── Administration ───────────────────────────────
 
+  /** Annulation décidée par l'administrateur. */
   async annuler(id: string, dto: AnnulationDto, utilisateurId: string | null) {
     return this.prisma.transaction(async (tx) => {
       const r = await this.verrouiller(tx, id);
@@ -405,6 +420,7 @@ export class ReservationsService {
     });
   }
 
+  /** Annule, libère le créneau, émet l'avoir et prévient le client. Partagé avec la tâche automatique. */
   async annulerDansTransaction(tx: Prisma.TransactionClient, id: string, motif: string, compterPourClient: boolean, utilisateurId: string | null) {
     const r = await tx.reservation.findUniqueOrThrow({ where: { id }, include: { facture: true } });
     if (r.statut === StatutReservation.ANNULEE || r.statut === StatutReservation.TERMINEE) {
@@ -427,6 +443,7 @@ export class ReservationsService {
     await this.audit.tracer(tx, { utilisateurId, action: 'ANNULATION', entite: 'Reservation', entiteId: id, avant: { statut: r.statut }, apres: { motif, compterPourClient } });
   }
 
+  /** Rend tout ou partie de la somme payée, depuis la caisse ouverte de l'utilisateur. */
   async rembourser(id: string, dto: RemboursementDto, utilisateur: JetonPersonnel) {
     return this.prisma.transaction(async (tx) => {
       const session = await this.comptes.sessionOuverte(tx, utilisateur.sub);
@@ -444,6 +461,7 @@ export class ReservationsService {
     });
   }
 
+  /** Accorde une remise : ligne négative, nouveau total et avoir si la facture existe. */
   async remise(id: string, dto: RemiseDto, utilisateur: JetonPersonnel) {
     return this.prisma.transaction(async (tx) => {
       const r = await this.verrouiller(tx, id);
@@ -468,6 +486,7 @@ export class ReservationsService {
 
   // ─────────────────────────────── Lecture ───────────────────────────────
 
+  /** Réservation complète avec l'état de ses paiements. */
   async detail(id: string, db: Db = this.prisma) {
     const r = await db.reservation.findUnique({ where: { id }, include: INCLUDE_DETAIL });
     if (!r) throw new NotFoundException('Réservation introuvable');
@@ -475,6 +494,7 @@ export class ReservationsService {
     return { ...r, ...etat };
   }
 
+  /** Recherche par dates, statut, référence, facture, nom ou téléphone (200 résultats au maximum). */
   async liste(f: RechercheReservationsDto, extra: Prisma.ReservationWhereInput = {}) {
     const where: Prisma.ReservationWhereInput = { ...extra };
     if (f.du || f.au) {
@@ -558,6 +578,7 @@ export class ReservationsService {
           await tx.reservation.update({ where: { id }, data: { statut: StatutReservation.CONFIRMEE } });
           return;
         }
+        this.logger.warn(`${r.reference} annulée : il restait ${etat.soldeRestant} FCFA à payer`);
         await this.annulerDansTransaction(tx, id, 'Solde non réglé le jour de l’événement', true, null);
         n++;
       });
@@ -580,9 +601,11 @@ export class ReservationsService {
       },
       data: { statut: StatutReservation.ANNULEE, motifAnnulation: 'Délai de paiement dépassé', annuleeLe: new Date() },
     });
+    if (count) this.logger.log(`${count} réservation(s) sans espace expirée(s) faute de paiement`);
     return libere + count;
   }
 
+  /** Passe en TERMINEE les réservations confirmées dont l'événement est fini. */
   async terminerPassees(): Promise<number> {
     const { count } = await this.prisma.reservation.updateMany({
       where: { statut: StatutReservation.CONFIRMEE, finPrevue: { lt: new Date() } },
@@ -600,6 +623,7 @@ export class ReservationsService {
     return tx.reservation.findUniqueOrThrow({ where: { id } });
   }
 
+  /** Met en file la confirmation, les rappels de solde (réglables) et le rappel de la veille. */
   private async planifierMessages(tx: Prisma.TransactionClient, reservationId: string, p: Parametres) {
     const r = await tx.reservation.findUniqueOrThrow({ where: { id: reservationId }, include: { zone: true, typeEvenement: true } });
     const etat = await this.comptes.etat(tx, reservationId);
@@ -630,6 +654,7 @@ export class ReservationsService {
     }
   }
 
+  /** Statut en français, pour les messages d'erreur. */
   libelleStatut(s: StatutReservation): string {
     return {
       EN_COURS_PAIEMENT: 'en cours de paiement',

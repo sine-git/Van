@@ -5,6 +5,7 @@ import { PrismaService } from '../../common/prisma.service';
 import { CaisseModule } from '../caisse/caisse.module';
 import { DocumentsService } from './documents.service';
 
+/** Envoie un PDF à afficher dans le navigateur, sans mise en cache (données personnelles). */
 function envoyerPdf(res: Response, nom: string, pdf: Buffer) {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${nom}.pdf"`);
@@ -12,6 +13,7 @@ function envoyerPdf(res: Response, nom: string, pdf: Buffer) {
   res.end(pdf);
 }
 
+/** Téléchargement des factures et des reçus. */
 @Controller()
 export class FacturationController {
   constructor(

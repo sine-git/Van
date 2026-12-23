@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import { ParametresService } from '../../common/parametres.service';
 import { PrismaService } from '../../common/prisma.service';
@@ -23,6 +23,7 @@ const LIBELLE_NATURE: Record<string, string> = {
   REMBOURSEMENT: 'Remboursement',
 };
 
+/** Termine le document et renvoie son contenu en mémoire. */
 function enBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const morceaux: Buffer[] = [];
@@ -36,12 +37,15 @@ function enBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
 /** Facture-contrat A4 (modèle de l'établissement) et reçu ticket 80 mm, générés à la demande. */
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly parametres: ParametresService,
     private readonly comptes: ComptesService,
   ) {}
 
+  /** Facture-contrat A4, toujours générée avec l'état actuel des paiements. */
   async facturePdf(numero: string): Promise<Buffer> {
     const f = await this.prisma.facture.findUnique({
       where: { numero },
@@ -179,9 +183,12 @@ export class DocumentsService {
     m.paragraphe("un exemplaire signé par chaque partie, accompagné du justificatif de l'avance et des éventuels paiements complémentaires.", 'À conserver : ');
 
     m.piedsDePage(`${p.nomEtablissement}  •  Document de réservation  •  ${f.numero}`);
-    return enBuffer(doc);
+    const pdf = await enBuffer(doc);
+    this.logger.log(`Facture ${f.numero} générée (${Math.round(pdf.length / 1024)} Ko)`);
+    return pdf;
   }
 
+  /** Reçu au format ticket de caisse (80 mm). */
   async recuPdf(numero: string): Promise<Buffer> {
     const recu = await this.prisma.recu.findUnique({
       where: { numero },
@@ -245,6 +252,8 @@ export class DocumentsService {
     tirets();
     if (e.encaissePar) centre(`Encaissé par ${e.encaissePar.nom}`, 7.5);
     centre('Merci de votre confiance', 8, true);
-    return enBuffer(doc);
+    const pdf = await enBuffer(doc);
+    this.logger.log(`Reçu ${recu.numero} généré (${Math.round(pdf.length / 1024)} Ko)`);
+    return pdf;
   }
 }

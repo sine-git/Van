@@ -45,10 +45,12 @@ export interface Parametres {
   coordonneesVirement: string;
 }
 
+/** Règles de gestion modifiables par l'administrateur, avec une valeur par défaut pour chacune. */
 @Injectable()
 export class ParametresService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Relit les paramètres à chaque appel : un changement s'applique tout de suite, sans redémarrage. */
   async lire(db: Db = this.prisma): Promise<Parametres> {
     const lignes = await db.parametre.findMany();
     const v = Object.fromEntries(lignes.map((l) => [l.cle, l.valeur]));

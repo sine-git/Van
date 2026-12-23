@@ -23,6 +23,7 @@ export interface LigneTableau {
   fond?: string;
 }
 
+/** Dessine les blocs du document l'un sous l'autre et gère les changements de page. */
 export class MiseEnPage {
   readonly largeur: number;
 
@@ -36,6 +37,7 @@ export class MiseEnPage {
     return this.doc.page.height - RESERVE_BAS;
   }
 
+  /** Filet doré en haut de chaque page. */
   private debutPage() {
     this.doc.moveTo(X, 40).lineTo(X + this.largeur, 40).lineWidth(1.2).strokeColor(OR).stroke();
     this.doc.x = X;
@@ -47,10 +49,12 @@ export class MiseEnPage {
     if (this.doc.y + hauteur > this.bas) this.doc.addPage();
   }
 
+  /** Laisse un espace vertical. */
   espace(h: number) {
     this.doc.y += h;
   }
 
+  /** Nom, slogan et bandeau bordeaux de la première page. */
   entete(nom: string, slogan: string, bandeau: string) {
     const { doc, largeur } = this;
     doc.font('Helvetica-Bold').fontSize(20).fillColor(BORDEAUX).text(nom, X, doc.y, { width: largeur, align: 'center' });
@@ -68,11 +72,13 @@ export class MiseEnPage {
     this.doc.y += 4;
   }
 
+  /** Écrit « Libellé : valeur », le libellé en gras. */
   private riche(c: Champ, x: number, y: number, largeur: number) {
     this.doc.font('Helvetica-Bold').fontSize(8.5).fillColor(TEXTE).text(`${c.libelle} : `, x, y, { width: largeur, continued: true });
     this.doc.font('Helvetica').text(c.valeur);
   }
 
+  /** Hauteur que prendra un champ dans la largeur donnée. */
   private hauteurChamp(c: Champ, largeur: number) {
     // Mesure en gras (plus large) : la hauteur n'est jamais sous-estimée.
     return this.doc.font('Helvetica-Bold').fontSize(8.5).heightOfString(`${c.libelle} : ${c.valeur}`, { width: largeur });
@@ -98,6 +104,7 @@ export class MiseEnPage {
     doc.y = y0 + total;
   }
 
+  /** Tableau à en-tête bordeaux ; l'en-tête est répété si le tableau change de page. */
   tableau(entetes: string[], proportions: number[], lignes: LigneTableau[]) {
     const { doc, largeur } = this;
     const l = proportions.map((p) => p * largeur);
@@ -147,6 +154,7 @@ export class MiseEnPage {
     doc.y += 5;
   }
 
+  /** Petit titre suivi d'une liste à puces. */
   puces(titre: string, elements: string[]) {
     this.place(30);
     this.doc.font('Helvetica-Bold').fontSize(8.5).fillColor(TEXTE).text(titre, X + 5, this.doc.y + 2, { width: this.largeur - 10 });
@@ -154,6 +162,7 @@ export class MiseEnPage {
     for (const e of elements) this.paragraphe(e, '•  ');
   }
 
+  /** Texte important sur fond crème. */
   encadre(texte: string) {
     const { doc, largeur } = this;
     const h = doc.font('Helvetica-Bold').fontSize(8.5).heightOfString(texte, { width: largeur - 20, lineGap: 1.5 }) + 16;
@@ -164,6 +173,7 @@ export class MiseEnPage {
     doc.y = y + h;
   }
 
+  /** Cadre de signatures : l'établissement à gauche, le client à droite. */
   signatures(gauche: { titre: string; champs: string[]; mention: string }, droite: { titre: string; champs: string[]; mention: string }) {
     const { doc, largeur } = this;
     const h = 135;
@@ -198,6 +208,7 @@ export class MiseEnPage {
     }
   }
 
+  /** Fine ligne grise de séparation. */
   private filet(x1: number, y1: number, x2: number, y2: number) {
     this.doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(0.5).strokeColor(FILET).stroke();
   }

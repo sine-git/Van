@@ -39,12 +39,14 @@ export interface ResultatCalcul {
   caution: number;
 }
 
+/** Nombre d'unités facturées : personnes, heures (une au minimum) ou forfait. */
 function quantitePourUnite(unite: UniteTarif, nbPersonnes: number, heures: number): number {
   if (unite === UniteTarif.PAR_PERSONNE) return nbPersonnes;
   if (unite === UniteTarif.HEURE) return Math.max(1, heures);
   return 1;
 }
 
+/** Lignes de prix, heures supplémentaires, total, acompte et caution. Sans log : la fonction reste pure, l'appelant journalise. */
 export function calculerPrix(e: EntreeCalcul): ResultatCalcul {
   const lignes: LigneCalculee[] = [];
   // Durée « normale » = jusqu'à la fin standard ; le reste est en heures sup.

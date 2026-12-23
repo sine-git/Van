@@ -38,14 +38,17 @@ export interface JetonClient {
   sub: string;
 }
 
+/** Paramètre de contrôleur : le membre du personnel connecté. */
 export const Utilisateur = createParamDecorator((_: unknown, ctx: ExecutionContext): JetonPersonnel => {
   return ctx.switchToHttp().getRequest().utilisateur;
 });
 
+/** Paramètre de contrôleur : le client connecté par code SMS. */
 export const ClientConnecte = createParamDecorator((_: unknown, ctx: ExecutionContext): JetonClient => {
   return ctx.switchToHttp().getRequest().client;
 });
 
+/** Vérifie le jeton de chaque requête et pose req.utilisateur (personnel) ou req.client. Les refus apparaissent dans le log HTTP. */
 @Injectable()
 export class AccesGuard implements CanActivate {
   constructor(

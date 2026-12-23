@@ -1,4 +1,4 @@
-import { Controller, Get, Injectable, Module, Query, Res } from '@nestjs/common';
+import { Controller, Get, Injectable, Logger, Module, Query, Res } from '@nestjs/common';
 import { NatureEncaissement, StatutReservation } from '@prisma/client';
 import { Response } from 'express';
 import { Roles } from '../../common/auth';
@@ -9,6 +9,8 @@ const NATURES_CA: NatureEncaissement[] = ['ACOMPTE', 'SOLDE', 'TOTAL', 'REMBOURS
 
 @Injectable()
 export class RapportsService {
+  private readonly logger = new Logger(RapportsService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   periode(du?: string, au?: string) {
@@ -74,6 +76,7 @@ export class RapportsService {
     };
   }
 
+  /** Réservations de la période au format CSV pour Excel. */
   async exportReservations(du?: string, au?: string): Promise<string> {
     const p = this.periode(du, au);
     const lignes = await this.prisma.reservation.findMany({
@@ -94,10 +97,12 @@ export class RapportsService {
         r.statut === 'ANNULEE' ? 0 : Math.max(0, r.totalFige - payeTotal),
       ].map(echapper).join(';');
     });
+    this.logger.log(`Export CSV : ${lignes.length} réservation(s), du ${p.du} au ${p.au}`);
     // BOM UTF-8 + « ; » : s'ouvre directement dans Excel en français.
     return '﻿' + [entete.join(';'), ...corps].join('\n');
   }
 
+  /** 300 dernières actions sensibles, filtrables par élément. */
   journal(entite?: string, entiteId?: string) {
     return this.prisma.journalAudit.findMany({
       where: { ...(entite ? { entite } : {}), ...(entiteId ? { entiteId } : {}) },
@@ -108,6 +113,7 @@ export class RapportsService {
   }
 }
 
+/** Tableau de bord, export et journal, réservés à l'administrateur. */
 @Roles('ADMIN')
 @Controller('admin')
 export class RapportsController {

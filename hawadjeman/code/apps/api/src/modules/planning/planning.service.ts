@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, StatutOccupation, StatutReservation } from '@prisma/client';
+import { court } from '../../common/journalisation';
 import { Db, PrismaService } from '../../common/prisma.service';
 import { bornesJour, estDateValide } from '../../common/temps';
 
@@ -10,8 +11,11 @@ export interface Conflit {
   libelle: string;
 }
 
+/** Occupation des espaces : conflits, disponibilités, planning. */
 @Injectable()
 export class PlanningService {
+  private readonly logger = new Logger(PlanningService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -40,6 +44,7 @@ export class PlanningService {
       },
       data: { statut: StatutReservation.ANNULEE, motifAnnulation: 'Délai de paiement dépassé', annuleeLe: new Date() },
     });
+    this.logger.log(`Délai de paiement dépassé, créneau libéré : ${expirees.map((o) => court(o.reservationId)).join(', ')}`);
     return expirees.length;
   }
 

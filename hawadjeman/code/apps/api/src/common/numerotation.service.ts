@@ -13,6 +13,7 @@ export type TypeNumero = 'RES' | 'FAC' | 'REC' | 'AV';
  */
 @Injectable()
 export class NumerotationService {
+  /** Prochain numéro de la série, ex. FAC-2026-000005. */
   async suivant(tx: Prisma.TransactionClient, type: TypeNumero, quand = new Date()): Promise<string> {
     const annee = Number(dateLocale(quand).slice(0, 4));
     const [ligne] = await tx.$queryRaw<{ dernierNumero: number }[]>`
