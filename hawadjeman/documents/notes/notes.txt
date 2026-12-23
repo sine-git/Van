@@ -38,3 +38,8 @@ NB :  Au cas où ces traiteurs ou décorateurs viennent d’ailleurs il doivent 
 	
 
 Ajouter les condition d’utilisation à la fin
+
+
+
+SEED_ADMIN_IDENTIFIANT=admin
+SEED_ADMIN_PASSWORD=pXPeDuWbTL1EMW51

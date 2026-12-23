@@ -59,10 +59,17 @@ import { DemandeForm } from './demande-form';
           <div><label>Fin *</label><input type="time" [(ngModel)]="f.heureFin" step="900" /></div>
           <div><label>Personnes *</label><input type="number" min="1" [(ngModel)]="f.nbPersonnes" /></div>
         </div>
-        <p class="field-hint">
-          Ouverture à {{ f.cat.regles.heureOuverture }}. Une fin après minuit est comptée le lendemain. Chaque heure entamée au-delà de la fin prévue
-          coûte {{ f.cat.regles.heureSupPrix | fcfa }}.
-        </p>
+        <div class="regles" role="note">
+          <strong class="regles-titre">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            À savoir sur les horaires
+          </strong>
+          <ul>
+            <li>Ouverture à <b>{{ f.cat.regles.heureOuverture }}</b>.</li>
+            <li>Une fin après minuit est comptée <b>le lendemain</b>.</li>
+            <li>Chaque heure entamée au-delà de la fin prévue coûte <b class="prix">{{ f.cat.regles.heureSupPrix | fcfa }}</b>.</li>
+          </ul>
+        </div>
       </section>
 
       <section class="card">
@@ -137,6 +144,23 @@ import { DemandeForm } from './demande-form';
     .zone-ph { background: radial-gradient(circle at 30% 20%, #245540, #082823 75%); color: #ece1c1; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
     .zone-txt { padding: 12px 8px 8px; display: grid; gap: 3px; }
     .zone-txt strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--hdp-emerald); }
+    .regles {
+      margin-top: 18px;
+      padding: 16px 20px;
+      border: 1px solid var(--hdp-gold);
+      border-left-width: 5px;
+      border-radius: 14px;
+      background: #faf5e8;
+      color: var(--hdp-emerald);
+      font-size: 15.5px;
+      line-height: 1.55;
+    }
+    .regles-titre { display: flex; align-items: center; gap: 9px; font-size: 16.5px; font-weight: 700; }
+    .regles-titre svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .regles ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; font-weight: 500; }
+    .regles li::marker { color: var(--hdp-gold); }
+    .regles b { font-weight: 700; }
+    .regles .prix { white-space: nowrap; }
     .dispo { font-size: 12px; font-weight: 600; color: var(--hdp-success); }
     .dispo.pris { color: #8c5a00; }
   `],

@@ -387,6 +387,8 @@ label {
   border-color: transparent;
   box-shadow: 0 6px 16px -8px rgba(8, 40, 35, 0.7);
 }
+/* Texte secondaire (horaire, prix) : le gris est illisible sur le fond vert du bouton choisi. */
+.chip.on .muted { color: var(--hdp-gold-light); }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ───── Tableaux ───── */
