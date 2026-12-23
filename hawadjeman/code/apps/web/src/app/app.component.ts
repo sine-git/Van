@@ -335,12 +335,12 @@ export class AppComponent {
   }
 
   /**
-   * Ouvre le calendrier dès le clic sur un champ date, et pas seulement sur sa petite icône.
+   * Ouvre le calendrier ou l'horloge dès le clic sur un champ date ou heure, et pas seulement sur sa petite icône.
    * Placé ici pour valoir sur toutes les pages, y compris les champs ajoutés plus tard.
    */
   @HostListener('document:click', ['$event.target'])
-  ouvrirCalendrier(cible: EventTarget | null): void {
-    if (!(cible instanceof HTMLInputElement) || !['date', 'datetime-local'].includes(cible.type)) return;
+  ouvrirSelecteur(cible: EventTarget | null): void {
+    if (!(cible instanceof HTMLInputElement) || !['date', 'datetime-local', 'time'].includes(cible.type)) return;
     if (cible.disabled || cible.readOnly) return;
     try {
       cible.showPicker();
