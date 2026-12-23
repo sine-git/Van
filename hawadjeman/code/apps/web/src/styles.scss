@@ -296,6 +296,7 @@ input[type="checkbox"], input[type="radio"] {
   padding: 0;
   accent-color: var(--hdp-emerald);
 }
+input[type="date"], input[type="datetime-local"] { cursor: pointer; }
 input[type="file"] { padding: 9px 12px; background: var(--hdp-surface); }
 
 input:hover, select:hover, textarea:hover { border-color: rgba(8, 40, 35, 0.28); }

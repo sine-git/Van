@@ -334,6 +334,21 @@ export class AppComponent {
     this.defile = window.scrollY > 40;
   }
 
+  /**
+   * Ouvre le calendrier dès le clic sur un champ date, et pas seulement sur sa petite icône.
+   * Placé ici pour valoir sur toutes les pages, y compris les champs ajoutés plus tard.
+   */
+  @HostListener('document:click', ['$event.target'])
+  ouvrirCalendrier(cible: EventTarget | null): void {
+    if (!(cible instanceof HTMLInputElement) || !['date', 'datetime-local'].includes(cible.type)) return;
+    if (cible.disabled || cible.readOnly) return;
+    try {
+      cible.showPicker();
+    } catch {
+      // Navigateur ancien ou ouverture refusée : le champ reste utilisable normalement.
+    }
+  }
+
   closeMenu(): void {
     this.menuOpen = false;
   }
