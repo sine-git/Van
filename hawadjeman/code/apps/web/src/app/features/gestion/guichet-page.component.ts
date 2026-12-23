@@ -68,14 +68,20 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
             <div class="grid-2" style="margin-top: 10px">
               <div>
                 <label>Montant *</label>
-                <input type="number" [(ngModel)]="montant" [min]="devis!.acompteMinimum" [max]="devis!.total" />
+                <input type="number" [(ngModel)]="montant" (ngModelChange)="montantSaisi()" [min]="devis!.acompteMinimum" [max]="devis!.total" />
               </div>
               <div *ngIf="moyen !== 'ESPECES'"><label>Réf. transaction *</label><input [(ngModel)]="reference" maxlength="80" /></div>
             </div>
             <app-champ-numero-payeur *ngIf="numeroRequis" style="display: block; margin-top: 10px" [(valeur)]="telephonePayeur"></app-champ-numero-payeur>
-            <div class="row" style="margin-top: 8px">
-              <button class="btn btn-outline btn-sm" (click)="montant = devis!.acompteMinimum">Acompte {{ devis!.acompteMinimum | fcfa }}</button>
-              <button class="btn btn-outline btn-sm" (click)="montant = devis!.total">Totalité</button>
+            <div class="versement" role="radiogroup" aria-label="Montant versé">
+              <label [class.on]="versement === 'ACOMPTE'" *ngIf="devis!.acompteMinimum < devis!.total">
+                <input type="radio" name="versement" value="ACOMPTE" [(ngModel)]="versement" (ngModelChange)="appliquerVersement()" />
+                <span>Acompte <small>(minimum)</small></span><strong>{{ devis!.acompteMinimum | fcfa }}</strong>
+              </label>
+              <label [class.on]="versement === 'TOTAL'">
+                <input type="radio" name="versement" value="TOTAL" [(ngModel)]="versement" (ngModelChange)="appliquerVersement()" />
+                <span>Totalité</span><strong>{{ devis!.total | fcfa }}</strong>
+              </label>
             </div>
             <label class="check" style="margin-top: 12px" *ngIf="devis!.caution">
               <input type="checkbox" [(ngModel)]="encaisserCaution" /> Encaisser aussi la caution ({{ devis!.caution | fcfa }}) en {{ moyen | libelle: 'moyen' }}
@@ -96,6 +102,12 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     .layout > aside { position: sticky; top: calc(var(--header-h) + 20px); max-height: calc(100vh - var(--header-h) - 40px); overflow-y: auto; border-radius: var(--r-lg); scrollbar-width: none; }
     .layout > aside::-webkit-scrollbar { display: none; }
     @media (max-width: 1100px) { .layout > aside { position: static; max-height: none; overflow: visible; } }
+    .versement { display: grid; gap: 8px; margin-top: 12px; }
+    .versement label { display: flex; gap: 10px; align-items: center; margin: 0; padding: 11px 12px; border: 1px solid var(--hdp-border-strong); border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--hdp-text); cursor: pointer; }
+    .versement label.on { border-color: var(--hdp-emerald); background: #f4f7f6; box-shadow: inset 0 0 0 1px var(--hdp-emerald); }
+    .versement input { flex-shrink: 0; margin: 0; }
+    .versement strong { margin-left: auto; white-space: nowrap; }
+    .versement small { font-size: 12px; font-weight: 500; color: var(--hdp-muted); }
     .full { width: 100%; margin-top: 12px; padding: 12px; }
     hr { border: none; border-top: 1px solid var(--hdp-border); margin: 16px 0; }
   `],
@@ -120,6 +132,7 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
   moyens = MOYENS;
   moyen: MoyenPaiement = 'ESPECES';
   montant = 0;
+  versement: 'ACOMPTE' | 'TOTAL' = 'ACOMPTE';
   reference = '';
   telephonePayeur = '';
   encaisserCaution = false;
@@ -156,7 +169,7 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
         this.calcul = false;
         if (d === undefined) return;
         this.devis = d;
-        if (d) this.montant = d.acompteMinimum;
+        if (d) this.appliquerVersement();
       });
 
     this.api.cataloguePersonnel().subscribe({
@@ -193,6 +206,18 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
         this.client.nom = fiche.client.nom;
       }
     });
+  }
+
+  /** Reporte le choix acompte / totalité dans le montant, y compris quand le devis change. */
+  appliquerVersement() {
+    if (!this.devis) return;
+    this.montant = this.versement === 'TOTAL' ? this.devis.total : this.devis.acompteMinimum;
+    this.montantSaisi();
+  }
+
+  /** Montant tapé à la main : le bouton radio suit (en dessous du total, c'est un acompte). */
+  montantSaisi() {
+    if (this.devis) this.versement = Number(this.montant) >= this.devis.total ? 'TOTAL' : 'ACOMPTE';
   }
 
   /** Vrai si le numéro qui a payé doit être saisi (Orange Money, Moov Money, Wave). */
