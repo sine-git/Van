@@ -70,10 +70,20 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
                 <tr><th>Date</th><th>Nature</th><th>Moyen</th><th>Par</th><th class="right">Montant</th><th>Reçu</th></tr>
                 <tr *ngFor="let e of r.encaissements">
                   <td>{{ e.encaisseLe | dateCourte }} {{ e.encaisseLe | heure }}</td>
-                  <td>{{ e.nature | libelle: 'nature' }}<div class="muted small" *ngIf="e.commentaire">{{ e.commentaire }}</div></td>
-                  <td>{{ e.moyen | libelle: 'moyen' }}<div class="muted small" *ngIf="e.referenceExterne">{{ e.referenceExterne }}</div></td>
-                  <td>{{ e.encaissePar?.nom || 'En ligne' }}</td>
-                  <td class="right">{{ e.montant | fcfa }}</td>
+                  <td>
+                    <span class="tag tag-nature-{{ e.nature }}">{{ e.nature | libelle: 'nature' }}</span>
+                    <div class="muted small" style="margin-top: 4px" *ngIf="e.commentaire">{{ e.commentaire }}</div>
+                  </td>
+                  <td>
+                    <span class="tag tag-moyen-{{ e.moyen }}">{{ e.moyen | libelle: 'moyen' }}</span>
+                    <div class="muted small" style="margin-top: 4px" *ngIf="e.referenceExterne">{{ e.referenceExterne }}</div>
+                  </td>
+                  <td>
+                    <span class="tag" [class.tag-canal-ligne]="!e.encaissePar" [class.tag-canal-guichet]="!!e.encaissePar">
+                      {{ e.encaissePar?.nom || 'En ligne' }}
+                    </span>
+                  </td>
+                  <td class="right strong">{{ e.montant | fcfa }}</td>
                   <td><button class="btn-link" *ngIf="e.recu" (click)="pdf('recus', e.recu.numero)">{{ e.recu.numero }}</button></td>
                 </tr>
               </table>

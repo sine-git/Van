@@ -65,9 +65,12 @@ import { SessionCaisse } from '../../core/models';
               <td>{{ e.encaisseLe | heure }}</td>
               <td><a [routerLink]="['/gestion/reservations', e.reservation.id]">{{ e.reservation.reference }}</a></td>
               <td>{{ e.reservation.client.prenom }} {{ e.reservation.client.nom }}</td>
-              <td>{{ e.nature | libelle: 'nature' }}</td>
-              <td>{{ e.moyen | libelle: 'moyen' }}<span class="muted small" *ngIf="e.referenceExterne"> · {{ e.referenceExterne }}</span></td>
-              <td class="right">{{ e.montant | fcfa }}</td>
+              <td><span class="tag tag-nature-{{ e.nature }}">{{ e.nature | libelle: 'nature' }}</span></td>
+              <td>
+                <span class="tag tag-moyen-{{ e.moyen }}">{{ e.moyen | libelle: 'moyen' }}</span>
+                <div class="muted small" style="margin-top: 4px" *ngIf="e.referenceExterne">{{ e.referenceExterne }}</div>
+              </td>
+              <td class="right strong">{{ e.montant | fcfa }}</td>
               <td><button class="btn-link" *ngIf="e.recu" (click)="recu(e.recu.numero)">{{ e.recu.numero }}</button></td>
             </tr>
           </table>

@@ -237,6 +237,35 @@ a { color: var(--hdp-emerald-3); }
 .statut-TERMINEE { background: #f1ede1; color: #6a6043; }
 .badge-cancelled, .statut-ANNULEE { background: #fcebe9; color: #a61c1c; }
 
+/* ───── Tags (nature, moyen de paiement, canal) ───── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+.tag-nature-TOTAL { background: #e2f4ea; color: #0b5e38; border-color: rgba(11, 94, 56, 0.16); }
+.tag-nature-ACOMPTE { background: #e6f0fb; color: #0c5394; border-color: rgba(12, 83, 148, 0.16); }
+.tag-nature-SOLDE { background: #e8f3ee; color: #1a4534; border-color: rgba(26, 69, 52, 0.18); }
+.tag-nature-CAUTION { background: #f8f1de; color: #8c6d23; border-color: rgba(140, 109, 35, 0.22); }
+.tag-nature-RESTITUTION_CAUTION { background: #f1ede1; color: #6a6043; border-color: rgba(106, 96, 67, 0.18); }
+.tag-nature-REMBOURSEMENT { background: #fcebe9; color: #a61c1c; border-color: rgba(166, 28, 28, 0.18); }
+
+.tag-moyen-ORANGE_MONEY { background: #fbece0; color: #b84a00; border-color: rgba(184, 74, 0, 0.18); }
+.tag-moyen-MOOV_MONEY { background: #e6eefb; color: #1d4e89; border-color: rgba(29, 78, 137, 0.18); }
+.tag-moyen-WAVE { background: #e0f5fb; color: #007799; border-color: rgba(0, 119, 153, 0.18); }
+.tag-moyen-ESPECES { background: #e6f2ec; color: #1a4534; border-color: rgba(26, 69, 52, 0.18); }
+.tag-moyen-VIREMENT { background: #eeeaf8; color: #4c3880; border-color: rgba(76, 56, 128, 0.18); }
+
+.tag-canal-ligne { background: #f8f3e4; color: #8c7337; border-color: rgba(197, 167, 95, 0.35); }
+.tag-canal-guichet { background: #eef3f1; color: #1a4534; border-color: rgba(8, 40, 35, 0.14); }
+
 /* ───── Formulaires ───── */
 input, select, textarea {
   width: 100%;
