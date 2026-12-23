@@ -1,7 +1,7 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService, messageErreur } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -14,8 +14,10 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
 @Component({
   selector: 'app-reservation-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ...PIPES],
+  imports: [CommonModule, FormsModule, ...PIPES],
   template: `
+    <!-- Hors du bloc de la fiche : le retour reste possible si la réservation ne se charge pas. -->
+    <button type="button" class="btn btn-outline btn-sm retour" (click)="retour()"><span aria-hidden="true">←</span> Retour</button>
     <div class="alert alert-error" *ngIf="erreur && !action">{{ erreur }}</div>
     <div class="alert alert-ok" *ngIf="message">{{ message }}</div>
     <ng-container *ngIf="r">
@@ -155,6 +157,7 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
     @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
     .page-head h1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .retour { margin-bottom: 18px; }
     .full { width: 100%; margin-top: 12px; }
     .risque { color: var(--hdp-danger); font-weight: 700; }
   `],
@@ -177,7 +180,26 @@ export class ReservationDetailPageComponent implements OnInit {
     remise: 'Accorder une remise',
   };
 
-  constructor(private readonly api: ApiService, readonly auth: AuthService, private readonly route: ActivatedRoute) {}
+  /** Vrai si l'utilisateur vient d'une autre page de l'espace gestion (planning, caisse, liste…). */
+  private readonly pagePrecedente: boolean;
+
+  constructor(
+    private readonly api: ApiService,
+    readonly auth: AuthService,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly location: Location,
+  ) {
+    // À lire ici : la navigation en cours n'est plus disponible une fois la page affichée.
+    const origine = this.router.getCurrentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '';
+    this.pagePrecedente = origine.startsWith('/gestion') && !origine.startsWith('/gestion/connexion');
+  }
+
+  /** Page précédente, ou liste des réservations si la fiche a été ouverte directement (lien, actualisation, connexion). */
+  retour() {
+    if (this.pagePrecedente) this.location.back();
+    else this.router.navigate(['/gestion/reservations']);
+  }
 
   get peutSolder() {
     return !!this.r && this.r.soldeRestant > 0 && ['ACOMPTE_VERSE', 'ATTENTE_VIREMENT', 'EN_COURS_PAIEMENT'].includes(this.r.statut);
