@@ -41,7 +41,8 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
               <div><span class="muted">Date</span><br /><strong>{{ r.debut | dateLongue }}</strong></div>
               <div><span class="muted">Horaires</span><br /><strong>{{ r.debut | heure }} → {{ r.finPrevue | heure }}</strong><span class="muted" *ngIf="r.heuresSup"> ({{ r.heuresSup }} h sup)</span></div>
               <div><span class="muted">Invités</span><br /><strong>{{ r.nbPersonnes }}</strong></div>
-              <div><span class="muted">Client</span><br /><strong>{{ r.client.prenom }} {{ r.client.nom }}</strong><br />{{ r.client.telephone }}</div>
+              <div><span class="muted">Client</span><br /><strong>{{ r.client.prenom }} {{ r.client.nom }}</strong><br />
+                <a class="telephone" [href]="'tel:' + r.client.telephone" title="Appeler le client"><span aria-hidden="true">✆</span> {{ telephoneLisible(r.client.telephone) }}</a></div>
               <div><span class="muted">Historique client</span><br />{{ r.client.nbReservations }} réserv. · <span [class.risque]="r.client.nbAnnulations >= 2">{{ r.client.nbAnnulations }} annul.</span></div>
               <div><span class="muted">Droit à l'image</span><br />{{ r.droitImage ? 'Accepté' : 'Refusé' }}</div>
             </div>
@@ -171,6 +172,9 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
     @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
     .page-head h1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .retour { margin-bottom: 18px; }
+    .telephone { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 14px; border-radius: 10px; background: var(--hdp-emerald); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; text-decoration: none; }
+    .telephone span { color: var(--hdp-gold-light); }
+    .telephone:hover { background: var(--hdp-emerald-3); color: #fff; }
     .full { width: 100%; margin-top: 12px; }
     .risque { color: var(--hdp-danger); font-weight: 700; }
   `],
@@ -212,6 +216,11 @@ export class ReservationDetailPageComponent implements OnInit {
   retour() {
     if (this.pagePrecedente) this.location.back();
     else this.router.navigate(['/gestion/reservations']);
+  }
+
+  /** "+22370000001" → "+223 70 00 00 01" ; un numéro étranger est affiché tel quel. */
+  telephoneLisible(telephone: string) {
+    return telephone.replace(/^\+223(\d{2})(\d{2})(\d{2})(\d{2})$/, '+223 $1 $2 $3 $4');
   }
 
   /** Vrai pour un solde ou une caution reçus par Orange Money, Moov Money ou Wave. */
