@@ -68,6 +68,11 @@ export const LIBELLE_CAUTION: Record<StatutCaution, string> = {
 
 export const MOYENS: MoyenPaiement[] = ['ESPECES', 'ORANGE_MONEY', 'MOOV_MONEY', 'WAVE', 'VIREMENT'];
 
+/** Moyens pour lesquels la caissière saisit le numéro qui a payé (même règle que l'API). */
+export function numeroPayeurRequis(moyen: MoyenPaiement): boolean {
+  return moyen === 'ORANGE_MONEY' || moyen === 'MOOV_MONEY' || moyen === 'WAVE';
+}
+
 @Pipe({ name: 'fcfa', standalone: true })
 export class FcfaPipe implements PipeTransform {
   transform(n: number | null | undefined) { return fcfa(n); }

@@ -182,6 +182,7 @@ export class PaiementsService {
         montant: t.montant,
         transactionId: t.id,
         referenceExterne: referenceOperateur,
+        telephonePayeur: t.telephonePayeur,
       });
       const resultat = await this.reservations.confirmerPaiementEnLigne(tx, t.reservationId);
       await this.audit.tracer(tx, { action: 'PAIEMENT_EN_LIGNE_CONFIRME', entite: 'Reservation', entiteId: t.reservationId, apres: { transaction: t.id, resultat } });

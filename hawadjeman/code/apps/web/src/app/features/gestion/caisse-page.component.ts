@@ -68,6 +68,7 @@ import { SessionCaisse } from '../../core/models';
               <td><span class="tag tag-nature-{{ e.nature }}">{{ e.nature | libelle: 'nature' }}</span></td>
               <td>
                 <span class="tag tag-moyen-{{ e.moyen }}">{{ e.moyen | libelle: 'moyen' }}</span>
+                <div class="muted small" style="margin-top: 4px" *ngIf="e.telephonePayeur">{{ e.telephonePayeur }}</div>
                 <div class="muted small" style="margin-top: 4px" *ngIf="e.referenceExterne">{{ e.referenceExterne }}</div>
               </td>
               <td class="right strong">{{ e.montant | fcfa }}</td>

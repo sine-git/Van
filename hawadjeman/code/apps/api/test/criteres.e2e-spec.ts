@@ -201,7 +201,7 @@ describe('Encaissement au guichet', () => {
     const r = await guichet({ date: jour(9) });
     const trop = await post(`/reservations/${r.body.id}/encaissements`, caisse, { nature: 'SOLDE', moyen: 'ESPECES', montant: r.body.soldeRestant + 1 });
     expect(trop.status).toBe(400);
-    const ok = await post(`/reservations/${r.body.id}/encaissements`, caisse, { nature: 'SOLDE', moyen: 'ORANGE_MONEY', montant: r.body.soldeRestant, referenceExterne: 'OM123' });
+    const ok = await post(`/reservations/${r.body.id}/encaissements`, caisse, { nature: 'SOLDE', moyen: 'ORANGE_MONEY', montant: r.body.soldeRestant, referenceExterne: 'OM123', telephonePayeur: '76123456' });
     expect(ok.status).toBe(201);
     expect(ok.body.statut).toBe('CONFIRMEE');
     expect(ok.body.soldeRestant).toBe(0);
@@ -211,6 +211,26 @@ describe('Encaissement au guichet', () => {
     const r = await guichet({ date: jour(10) });
     const res = await post(`/reservations/${r.body.id}/encaissements`, caisse, { nature: 'SOLDE', moyen: 'WAVE', montant: 1000 });
     expect(res.status).toBe(400);
+  });
+
+  it('Orange Money, Moov Money et Wave au guichet : numéro qui a payé obligatoire, 8 chiffres', async () => {
+    const r = await guichet({ date: jour(20) });
+    const payer = (moyen: string, telephonePayeur?: string) =>
+      post(`/reservations/${r.body.id}/encaissements`, caisse, { nature: 'SOLDE', moyen, montant: 1000, referenceExterne: 'TX1', telephonePayeur });
+    for (const moyen of ['ORANGE_MONEY', 'MOOV_MONEY', 'WAVE']) {
+      for (const mauvais of [undefined, '', '7612345', '761234567', '76 12 34 56', '7612345a']) {
+        const res = await payer(moyen, mauvais);
+        expect(res.status).toBe(400);
+        expect(JSON.stringify(res.body)).toContain('8 chiffres');
+      }
+      expect((await payer(moyen, '76123456')).status).toBe(201);
+    }
+    // Virement : numéro non demandé.
+    expect((await payer('VIREMENT')).status).toBe(201);
+    const numeros = await prisma.encaissement.findMany({ where: { reservationId: r.body.id, montant: 1000 }, orderBy: { encaisseLe: 'asc' } });
+    expect(numeros.map((e) => e.telephonePayeur)).toEqual(['+22376123456', '+22376123456', '+22376123456', null]);
+    const recu = await prisma.recu.findFirstOrThrow({ where: { encaissementId: numeros[0].id } });
+    expect((await get(`/recus/${recu.numero}/pdf`, caisse)).status).toBe(200);
   });
 
   it('CA-07 : un client avec 3 annulations est signalé dès la saisie du téléphone', async () => {
@@ -276,12 +296,16 @@ describe('Paiement en ligne', () => {
     const suivi = await get(`/public/reservations/${res.id}`, null);
     expect(suivi.body.statut).toBe('CONFIRMEE');
     expect(suivi.body.soldeRestant).toBe(0);
+    // La page publique ne montre pas le numéro qui a payé.
+    expect(JSON.stringify(suivi.body)).not.toContain('telephonePayeur');
     expect(suivi.body.facture).toMatch(/^FAC-\d{4}-\d{6}$/);
 
     // Notification reçue deux fois : traitée une seule fois.
     await post(`/public/paiements/transactions/${t.body.id}/simulation`, null, { statut: 'SUCCES' });
     const encaissements = await prisma.encaissement.count({ where: { reservationId: res.id } });
     expect(encaissements).toBe(1);
+    // Le numéro saisi en ligne est repris sur l'encaissement.
+    expect((await prisma.encaissement.findFirstOrThrow({ where: { reservationId: res.id } })).telephonePayeur).toBe('+22376123456');
   });
 
   it('une seconde demande de paiement pendant la première ne crée pas un second débit', async () => {

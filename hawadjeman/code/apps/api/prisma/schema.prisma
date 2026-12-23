@@ -445,6 +445,8 @@ model Encaissement {
   moyen         MoyenPaiement
   montant       Int
   referenceExterne String?
+  /// Numéro qui a payé (+223…), obligatoire au guichet pour Orange Money, Moov Money et Wave.
+  telephonePayeur String?
   commentaire   String?
   encaisseParId String?            @db.Uuid
   encaissePar   Utilisateur?       @relation(fields: [encaisseParId], references: [id])

@@ -243,6 +243,7 @@ export class DocumentsService {
     tirets();
     ligne(LIBELLE_NATURE[e.nature], fcfa(Math.abs(e.montant)), true);
     ligne('Moyen', LIBELLE_MOYEN[e.moyen]);
+    if (e.telephonePayeur) ligne('Payé depuis', e.telephonePayeur);
     if (e.referenceExterne) ligne('Référence', e.referenceExterne);
     if (e.commentaire) ligne('Note', e.commentaire);
     tirets();

@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, of, Subject, Subscription, switchMap, tap } from 'rxjs';
 import { ApiService, messageErreur } from '../../core/api.service';
-import { MOYENS, PIPES } from '../../core/format';
+import { MOYENS, numeroPayeurRequis, PIPES } from '../../core/format';
 import { Catalogue, Devis, DisponibiliteZone, FicheClient, MoyenPaiement, SessionCaisse } from '../../core/models';
+import { ChampNumeroPayeurComponent } from '../../shared/champ-numero-payeur.component';
 import { DemandeForm } from '../../shared/demande-form';
 import { DemandeFormComponent } from '../../shared/demande-form.component';
 import { DevisPanelComponent } from '../../shared/devis-panel.component';
@@ -14,7 +15,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
 @Component({
   selector: 'app-guichet-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DemandeFormComponent, DevisPanelComponent, ...PIPES],
+  imports: [CommonModule, FormsModule, RouterLink, ChampNumeroPayeurComponent, DemandeFormComponent, DevisPanelComponent, ...PIPES],
   template: `
     <div class="page-head"><div><h1>Nouvelle réservation</h1><p>Au guichet : acompte de {{ cat?.regles?.acomptePourcentage }} % minimum.</p></div></div>
 
@@ -71,6 +72,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
               </div>
               <div *ngIf="moyen !== 'ESPECES'"><label>Réf. transaction *</label><input [(ngModel)]="reference" maxlength="80" /></div>
             </div>
+            <app-champ-numero-payeur *ngIf="numeroRequis" style="display: block; margin-top: 10px" [(valeur)]="telephonePayeur"></app-champ-numero-payeur>
             <div class="row" style="margin-top: 8px">
               <button class="btn btn-outline btn-sm" (click)="montant = devis!.acompteMinimum">Acompte {{ devis!.acompteMinimum | fcfa }}</button>
               <button class="btn btn-outline btn-sm" (click)="montant = devis!.total">Totalité</button>
@@ -119,6 +121,7 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
   moyen: MoyenPaiement = 'ESPECES';
   montant = 0;
   reference = '';
+  telephonePayeur = '';
   encaisserCaution = false;
   private derniereCle = '';
   private declencheur = new Subject<void>();
@@ -192,10 +195,16 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Vrai si le numéro qui a payé doit être saisi (Orange Money, Moov Money, Wave). */
+  get numeroRequis() {
+    return numeroPayeurRequis(this.moyen);
+  }
+
   peutValider() {
     return (
       !!this.session && !!this.devis?.disponible && this.cguAcceptees && !!this.client.prenom.trim() && !!this.client.nom.trim() &&
-      this.client.telephone.replace(/\D/g, '').length >= 8 && this.montant > 0 && (this.moyen === 'ESPECES' || !!this.reference.trim())
+      this.client.telephone.replace(/\D/g, '').length >= 8 && this.montant > 0 && (this.moyen === 'ESPECES' || !!this.reference.trim()) &&
+      (!this.numeroRequis || this.telephonePayeur.length === 8)
     );
   }
 
@@ -204,6 +213,7 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
     this.envoi = true;
     this.erreur = '';
     const ref = this.moyen === 'ESPECES' ? undefined : this.reference.trim();
+    const telephonePayeur = this.numeroRequis ? this.telephonePayeur : undefined;
     this.api
       .reserverGuichet({
         ...this.f.demande(),
@@ -211,8 +221,8 @@ export class GuichetPageComponent implements OnInit, OnDestroy {
         droitImage: this.droitImage,
         cguAcceptees: this.cguAcceptees,
         notes: this.notes || undefined,
-        paiement: { moyen: this.moyen, montant: Number(this.montant), referenceExterne: ref },
-        ...(this.encaisserCaution && this.devis?.caution ? { paiementCaution: { moyen: this.moyen, referenceExterne: ref } } : {}),
+        paiement: { moyen: this.moyen, montant: Number(this.montant), referenceExterne: ref, telephonePayeur },
+        ...(this.encaisserCaution && this.devis?.caution ? { paiementCaution: { moyen: this.moyen, referenceExterne: ref, telephonePayeur } } : {}),
       })
       .subscribe({
         next: (r) => this.router.navigate(['/gestion/reservations', r.id], { queryParams: { nouvelle: 1 } }),

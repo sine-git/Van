@@ -246,6 +246,7 @@ export class ReservationsService {
           moyen: dto.paiement.moyen,
           montant: dto.paiement.montant,
           referenceExterne: dto.paiement.referenceExterne,
+          telephonePayeur: dto.paiement.telephonePayeur,
           sessionId: session.id,
           encaisseParId: utilisateur.sub,
         });
@@ -257,6 +258,7 @@ export class ReservationsService {
             moyen: dto.paiementCaution.moyen,
             montant: caution,
             referenceExterne: dto.paiementCaution.referenceExterne,
+            telephonePayeur: dto.paiementCaution.telephonePayeur,
             sessionId: session.id,
             encaisseParId: utilisateur.sub,
           });
@@ -361,7 +363,7 @@ export class ReservationsService {
         if (!caution) throw new BadRequestException('Aucune caution pour cette réservation');
         if (caution.statut !== StatutCaution.DUE) throw new BadRequestException('La caution a déjà été encaissée');
         if (dto.montant !== caution.montant) throw new BadRequestException(`La caution est de ${fcfa(caution.montant)}`);
-        await this.comptes.enregistrer(tx, { reservationId: id, nature: dto.nature, moyen: dto.moyen, montant: dto.montant, referenceExterne: dto.referenceExterne, commentaire: dto.commentaire, sessionId: session.id, encaisseParId: utilisateur.sub });
+        await this.comptes.enregistrer(tx, { reservationId: id, nature: dto.nature, moyen: dto.moyen, montant: dto.montant, referenceExterne: dto.referenceExterne, telephonePayeur: dto.telephonePayeur, commentaire: dto.commentaire, sessionId: session.id, encaisseParId: utilisateur.sub });
         await tx.caution.update({ where: { reservationId: id }, data: { statut: StatutCaution.ENCAISSEE, encaisseeLe: new Date() } });
       } else {
         const accepte: StatutReservation[] = [StatutReservation.ACOMPTE_VERSE, StatutReservation.ATTENTE_VIREMENT, StatutReservation.EN_COURS_PAIEMENT];
@@ -372,7 +374,7 @@ export class ReservationsService {
           throw new BadRequestException(`Réservation en ligne : le paiement doit être intégral (${fcfa(etat.soldeRestant)})`);
         }
         const nature = dto.montant === r.totalFige ? NatureEncaissement.TOTAL : NatureEncaissement.SOLDE;
-        await this.comptes.enregistrer(tx, { reservationId: id, nature, moyen: dto.moyen, montant: dto.montant, referenceExterne: dto.referenceExterne, commentaire: dto.commentaire, sessionId: session.id, encaisseParId: utilisateur.sub });
+        await this.comptes.enregistrer(tx, { reservationId: id, nature, moyen: dto.moyen, montant: dto.montant, referenceExterne: dto.referenceExterne, telephonePayeur: dto.telephonePayeur, commentaire: dto.commentaire, sessionId: session.id, encaisseParId: utilisateur.sub });
         if (enLigneNonPayee) {
           const resultat = await this.confirmerPaiementEnLigne(tx, id);
           if (resultat === 'A_REMBOURSER') throw new ConflictException('Le créneau a été repris entre-temps : encaissement refusé');

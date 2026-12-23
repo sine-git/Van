@@ -5,8 +5,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService, messageErreur } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { MOYENS, ouvrirBlob, PIPES } from '../../core/format';
+import { MOYENS, numeroPayeurRequis, ouvrirBlob, PIPES } from '../../core/format';
 import { MoyenPaiement, Reservation } from '../../core/models';
+import { ChampNumeroPayeurComponent } from '../../shared/champ-numero-payeur.component';
 
 type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursement' | 'remise';
 
@@ -14,7 +15,7 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
 @Component({
   selector: 'app-reservation-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ...PIPES],
+  imports: [CommonModule, FormsModule, ChampNumeroPayeurComponent, ...PIPES],
   template: `
     <!-- Hors du bloc de la fiche : le retour reste possible si la réservation ne se charge pas. -->
     <button type="button" class="btn btn-outline btn-sm retour" (click)="retour()"><span aria-hidden="true">←</span> Retour</button>
@@ -76,6 +77,7 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
                   </td>
                   <td>
                     <span class="tag tag-moyen-{{ e.moyen }}">{{ e.moyen | libelle: 'moyen' }}</span>
+                    <div class="muted small" style="margin-top: 4px" *ngIf="e.telephonePayeur">{{ e.telephonePayeur }}</div>
                     <div class="muted small" style="margin-top: 4px" *ngIf="e.referenceExterne">{{ e.referenceExterne }}</div>
                   </td>
                   <td>
@@ -149,6 +151,7 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
           <label>Moyen</label>
           <select name="moyen" [(ngModel)]="form.moyen"><option *ngFor="let m of moyens" [value]="m">{{ m | libelle: 'moyen' }}</option></select>
         </div>
+        <app-champ-numero-payeur *ngIf="numeroRequis" [(valeur)]="form.telephonePayeur"></app-champ-numero-payeur>
         <div *ngIf="['solde', 'caution'].includes(action) && form.moyen !== 'ESPECES'">
           <label>Référence de la transaction *</label><input name="ref" [(ngModel)]="form.reference" maxlength="80" />
         </div>
@@ -158,7 +161,7 @@ type Action = 'solde' | 'caution' | 'restitution' | 'annulation' | 'remboursemen
         <label class="check" *ngIf="action === 'annulation'"><input name="compter" type="checkbox" [(ngModel)]="form.compter" /> Compter cette annulation dans l'historique du client</label>
         <div class="row" style="justify-content: flex-end">
           <button type="button" class="btn btn-outline" (click)="dlg.close()">Fermer</button>
-          <button class="btn" [class.btn-danger]="action === 'annulation'" [class.btn-emerald]="action !== 'annulation'" [disabled]="envoi">Confirmer</button>
+          <button class="btn" [class.btn-danger]="action === 'annulation'" [class.btn-emerald]="action !== 'annulation'" [disabled]="envoi || (numeroRequis && form.telephonePayeur.length !== 8)">Confirmer</button>
         </div>
       </form>
     </dialog>
@@ -180,7 +183,7 @@ export class ReservationDetailPageComponent implements OnInit {
   envoi = false;
   action: Action | null = null;
   moyens = MOYENS;
-  form = { montant: 0, moyen: 'ESPECES' as MoyenPaiement, reference: '', motif: '', compter: true };
+  form = { montant: 0, moyen: 'ESPECES' as MoyenPaiement, reference: '', telephonePayeur: '', motif: '', compter: true };
   titres: Record<Action, string> = {
     solde: 'Encaisser le solde',
     caution: 'Encaisser la caution',
@@ -211,6 +214,11 @@ export class ReservationDetailPageComponent implements OnInit {
     else this.router.navigate(['/gestion/reservations']);
   }
 
+  /** Vrai pour un solde ou une caution reçus par Orange Money, Moov Money ou Wave. */
+  get numeroRequis() {
+    return (this.action === 'solde' || this.action === 'caution') && numeroPayeurRequis(this.form.moyen);
+  }
+
   get peutSolder() {
     return !!this.r && this.r.soldeRestant > 0 && ['ACOMPTE_VERSE', 'ATTENTE_VIREMENT', 'EN_COURS_PAIEMENT'].includes(this.r.statut);
   }
@@ -237,7 +245,7 @@ export class ReservationDetailPageComponent implements OnInit {
     this.erreur = '';
     this.action = a;
     const montant = a === 'solde' ? this.r.soldeRestant : a === 'caution' ? this.r.caution?.montant ?? 0 : a === 'remboursement' ? this.r.montantPaye : 0;
-    this.form = { montant, moyen: 'ESPECES', reference: '', motif: '', compter: true };
+    this.form = { montant, moyen: 'ESPECES', reference: '', telephonePayeur: '', motif: '', compter: true };
     setTimeout(() => this.dlg.nativeElement.showModal());
   }
 
@@ -246,9 +254,10 @@ export class ReservationDetailPageComponent implements OnInit {
     const f = this.form;
     const id = this.r.id;
     const ref = f.moyen === 'ESPECES' ? undefined : f.reference.trim() || undefined;
+    const telephonePayeur = this.numeroRequis ? f.telephonePayeur : undefined;
     const appels: Record<Action, () => Observable<Reservation>> = {
-      solde: () => this.api.encaisser(id, { nature: this.r!.montantPaye === 0 ? 'TOTAL' : 'SOLDE', moyen: f.moyen, montant: Number(f.montant), referenceExterne: ref }),
-      caution: () => this.api.encaisser(id, { nature: 'CAUTION', moyen: f.moyen, montant: Number(f.montant), referenceExterne: ref }),
+      solde: () => this.api.encaisser(id, { nature: this.r!.montantPaye === 0 ? 'TOTAL' : 'SOLDE', moyen: f.moyen, montant: Number(f.montant), referenceExterne: ref, telephonePayeur }),
+      caution: () => this.api.encaisser(id, { nature: 'CAUTION', moyen: f.moyen, montant: Number(f.montant), referenceExterne: ref, telephonePayeur }),
       restitution: () => this.api.restituerCaution(id, { montantRetenu: Number(f.montant), motif: f.motif || undefined, moyen: f.moyen }),
       annulation: () => this.api.annuler(id, f.motif, f.compter),
       remboursement: () => this.api.rembourser(id, { montant: Number(f.montant), moyen: f.moyen, motif: f.motif }),

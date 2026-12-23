@@ -21,6 +21,9 @@ import { MoyenPaiement, NatureEncaissement, TypePrestataire } from '@prisma/clie
 
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Numéro mobile money malien : 8 chiffres, sans espace ni indicatif. */
+const NUMERO_PAYEUR = /^\d{8}$/;
+const MESSAGE_NUMERO_PAYEUR = { message: 'Le numéro qui a payé doit contenir 8 chiffres' };
 
 export class PrestataireDto {
   @IsEnum(TypePrestataire) type: TypePrestataire;
@@ -64,11 +67,15 @@ export class PaiementGuichetDto {
   @IsEnum(MoyenPaiement) moyen: MoyenPaiement;
   @IsInt() @Min(1) montant: number;
   @IsOptional() @IsString() @MaxLength(80) referenceExterne?: string;
+  /** Obligatoire pour Orange Money, Moov Money et Wave (contrôlé dans ComptesService). */
+  @IsOptional() @Matches(NUMERO_PAYEUR, MESSAGE_NUMERO_PAYEUR) telephonePayeur?: string;
 }
 
 export class PaiementCautionDto {
   @IsEnum(MoyenPaiement) moyen: MoyenPaiement;
   @IsOptional() @IsString() @MaxLength(80) referenceExterne?: string;
+  /** Obligatoire pour Orange Money, Moov Money et Wave (contrôlé dans ComptesService). */
+  @IsOptional() @Matches(NUMERO_PAYEUR, MESSAGE_NUMERO_PAYEUR) telephonePayeur?: string;
 }
 
 export class CreerReservationGuichetDto extends CreerReservationDto {
@@ -86,6 +93,8 @@ export class EncaissementDto {
   @IsEnum(MoyenPaiement) moyen: MoyenPaiement;
   @IsInt() @Min(1) montant: number;
   @IsOptional() @IsString() @MaxLength(80) referenceExterne?: string;
+  /** Obligatoire pour Orange Money, Moov Money et Wave (contrôlé dans ComptesService). */
+  @IsOptional() @Matches(NUMERO_PAYEUR, MESSAGE_NUMERO_PAYEUR) telephonePayeur?: string;
   @IsOptional() @IsString() @MaxLength(300) commentaire?: string;
 }
 

@@ -185,6 +185,7 @@ export interface Encaissement {
   moyen: MoyenPaiement;
   montant: number;
   referenceExterne: string | null;
+  telephonePayeur: string | null;
   commentaire: string | null;
   encaisseLe: string;
   recu: { numero: string } | null;

@@ -77,7 +77,7 @@ export class ApiService {
   aPercevoir() { return this.http.get<ReservationListe[]>(`${this.base}/reservations/a-percevoir`); }
   reservation(id: string) { return this.http.get<Reservation>(`${this.base}/reservations/${id}`); }
   planning(du: string, au: string) { return this.http.get<PlanningLigne[]>(`${this.base}/planning`, { params: { du, au } }); }
-  encaisser(id: string, d: { nature: string; moyen: MoyenPaiement; montant: number; referenceExterne?: string; commentaire?: string }) {
+  encaisser(id: string, d: { nature: string; moyen: MoyenPaiement; montant: number; referenceExterne?: string; telephonePayeur?: string; commentaire?: string }) {
     return this.http.post<Reservation>(`${this.base}/reservations/${id}/encaissements`, d);
   }
   restituerCaution(id: string, d: { montantRetenu: number; motif?: string; moyen: MoyenPaiement }) {

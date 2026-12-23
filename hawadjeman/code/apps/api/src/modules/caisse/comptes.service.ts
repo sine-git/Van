@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { MoyenPaiement, NatureEncaissement, Prisma, StatutSession, TypeRecu } from '@prisma/client';
-import { court } from '../../common/journalisation';
+import { court, masquerTelephone } from '../../common/journalisation';
 import { Db } from '../../common/prisma.service';
 import { NumerotationService } from '../../common/numerotation.service';
+import { normaliserTelephone } from '../../common/telephone';
 
 /** Natures qui comptent dans le paiement de la prestation (la caution est à part). */
 export const NATURES_PRESTATION: NatureEncaissement[] = [
@@ -11,6 +12,9 @@ export const NATURES_PRESTATION: NatureEncaissement[] = [
   NatureEncaissement.TOTAL,
   NatureEncaissement.REMBOURSEMENT,
 ];
+
+/** Moyens pour lesquels la caissière doit saisir le numéro qui a payé. */
+const MOYENS_AVEC_NUMERO: MoyenPaiement[] = [MoyenPaiement.ORANGE_MONEY, MoyenPaiement.MOOV_MONEY, MoyenPaiement.WAVE];
 
 const TYPE_RECU: Record<NatureEncaissement, TypeRecu> = {
   ACOMPTE: TypeRecu.ENCAISSEMENT,
@@ -67,12 +71,19 @@ export class ComptesService {
       sessionId?: string | null;
       transactionId?: string | null;
       referenceExterne?: string | null;
+      telephonePayeur?: string | null;
       commentaire?: string | null;
       encaisseParId?: string | null;
     },
   ) {
     if (e.moyen !== MoyenPaiement.ESPECES && e.sessionId && !e.transactionId && !e.referenceExterne?.trim()) {
       throw new BadRequestException('Indiquez la référence de la transaction (mobile money ou virement)');
+    }
+    // Le numéro n'a de sens que pour ces moyens : s'il est envoyé avec un autre, il est ignoré.
+    const telephonePayeur = MOYENS_AVEC_NUMERO.includes(e.moyen) && e.telephonePayeur ? normaliserTelephone(e.telephonePayeur) : null;
+    // Exigé pour l'argent reçu au guichet, pas pour les sorties (remboursement, restitution).
+    if (MOYENS_AVEC_NUMERO.includes(e.moyen) && e.sessionId && e.montant > 0 && !telephonePayeur) {
+      throw new BadRequestException('Indiquez le numéro de téléphone qui a payé (8 chiffres)');
     }
     const encaissement = await tx.encaissement.create({
       data: {
@@ -83,6 +94,7 @@ export class ComptesService {
         sessionId: e.sessionId ?? null,
         transactionId: e.transactionId ?? null,
         referenceExterne: e.referenceExterne?.trim() || null,
+        telephonePayeur,
         commentaire: e.commentaire ?? null,
         encaisseParId: e.encaisseParId ?? null,
       },
@@ -90,7 +102,7 @@ export class ComptesService {
     const recu = await tx.recu.create({
       data: { numero: await this.numeros.suivant(tx, 'REC'), encaissementId: encaissement.id, type: TYPE_RECU[e.nature] },
     });
-    this.logger.log(`${e.nature} ${e.montant} FCFA par ${e.moyen}, réservation ${court(e.reservationId)}, reçu ${recu.numero}`);
+    this.logger.log(`${e.nature} ${e.montant} FCFA par ${e.moyen}${telephonePayeur ? ` (${masquerTelephone(telephonePayeur)})` : ''}, réservation ${court(e.reservationId)}, reçu ${recu.numero}`);
     return { encaissement, recu };
   }
 
