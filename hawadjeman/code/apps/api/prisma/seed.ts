@@ -25,6 +25,8 @@ const PARAMETRES: Record<string, [string, string]> = {
   NOM_ETABLISSEMENT: ['HAWA DJEMAN PRESTIGE', 'Nom affiché sur les factures'],
   ADRESSE_ETABLISSEMENT: ['Kalaban Adékéné, Bamako, Mali', 'Adresse affichée sur les factures'],
   TELEPHONE_ETABLISSEMENT: ['', 'Téléphone affiché sur les factures'],
+  EMAIL_ETABLISSEMENT: ['', 'E-mail affiché sur les factures'],
+  RCCM_ETABLISSEMENT: ['', 'RCCM / NIF affiché sur les factures'],
   COORDONNEES_VIREMENT: ['Coordonnées bancaires à renseigner par la direction', 'Banque, IBAN/RIB communiqués au client qui paie par virement'],
 };
 

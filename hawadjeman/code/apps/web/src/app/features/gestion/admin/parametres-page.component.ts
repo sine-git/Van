@@ -20,6 +20,8 @@ const LIBELLES: Record<string, [string, string]> = {
   NOM_ETABLISSEMENT: ['Nom de l’établissement', 'Sur les factures et reçus.'],
   ADRESSE_ETABLISSEMENT: ['Adresse', 'Sur les factures et reçus.'],
   TELEPHONE_ETABLISSEMENT: ['Téléphone', 'Sur les factures et reçus.'],
+  EMAIL_ETABLISSEMENT: ['E-mail', 'Sur les factures.'],
+  RCCM_ETABLISSEMENT: ['RCCM / NIF', 'Sur les factures.'],
   COORDONNEES_VIREMENT: ['Coordonnées bancaires', 'Affichées au client qui choisit le virement.'],
 };
 

@@ -20,6 +20,8 @@ export const DEFINITION_PARAMETRES: Record<string, TypeParam> = {
   NOM_ETABLISSEMENT: 'texte',
   ADRESSE_ETABLISSEMENT: 'texte',
   TELEPHONE_ETABLISSEMENT: 'texte',
+  EMAIL_ETABLISSEMENT: 'texte',
+  RCCM_ETABLISSEMENT: 'texte',
   COORDONNEES_VIREMENT: 'texte',
 };
 
@@ -38,6 +40,8 @@ export interface Parametres {
   nomEtablissement: string;
   adresseEtablissement: string;
   telephoneEtablissement: string;
+  emailEtablissement: string;
+  rccmEtablissement: string;
   coordonneesVirement: string;
 }
 
@@ -67,6 +71,8 @@ export class ParametresService {
       nomEtablissement: v.NOM_ETABLISSEMENT ?? 'HAWA DJEMAN PRESTIGE',
       adresseEtablissement: v.ADRESSE_ETABLISSEMENT ?? '',
       telephoneEtablissement: v.TELEPHONE_ETABLISSEMENT ?? '',
+      emailEtablissement: v.EMAIL_ETABLISSEMENT ?? '',
+      rccmEtablissement: v.RCCM_ETABLISSEMENT ?? '',
       coordonneesVirement: v.COORDONNEES_VIREMENT ?? '',
     };
   }

@@ -1,15 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
-import { existsSync } from 'fs';
-import { join } from 'path';
 import { ParametresService } from '../../common/parametres.service';
 import { PrismaService } from '../../common/prisma.service';
-import { fcfa, formatDate, formatDateHeure, heureLocale } from '../../common/temps';
+import { dateLocale, fcfa, formatDate, formatDateHeure, heureLocale } from '../../common/temps';
 import { ComptesService } from '../caisse/comptes.service';
-
-const VERT = '#06251F';
-const OR = '#9C7D36';
-const GRIS = '#5B6D67';
+import { articles, Champ, CREME, MiseEnPage } from './mise-en-page';
 
 const LIBELLE_MOYEN: Record<string, string> = {
   ESPECES: 'Espèces',
@@ -38,11 +33,9 @@ function enBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
   });
 }
 
-/** Facture A4 et reçu ticket 80 mm, générés à la demande. */
+/** Facture-contrat A4 (modèle de l'établissement) et reçu ticket 80 mm, générés à la demande. */
 @Injectable()
 export class DocumentsService {
-  private readonly logo = join(process.cwd(), 'assets', 'logo.png');
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly parametres: ParametresService,
@@ -74,123 +67,118 @@ export class DocumentsService {
     const p = await this.parametres.lire();
     const etat = await this.comptes.etat(this.prisma, r.id);
 
-    const doc = new PDFDocument({ size: 'A4', margin: 45, info: { Title: `Facture ${f.numero}` } });
-    const largeur = doc.page.width - 90;
+    const nomClient = `${r.client.prenom} ${r.client.nom}`.trim();
+    const heure = (d: Date) => heureLocale(d).replace(':', 'h');
+    const annulee = f.statut === 'ANNULEE' || r.statut === 'ANNULEE';
 
-    // En-tête
-    if (existsSync(this.logo)) doc.image(this.logo, 45, 40, { height: 55 });
-    doc.fillColor(VERT).font('Helvetica-Bold').fontSize(16).text(p.nomEtablissement, 45, 45, { align: 'right' });
-    doc.font('Helvetica').fontSize(9).fillColor(GRIS).text([p.adresseEtablissement, p.telephoneEtablissement].filter(Boolean).join(' • '), { align: 'right' });
-    doc.y = Math.max(doc.y + 10, 108);
-    doc.fillColor(VERT).font('Helvetica-Bold').fontSize(20).text(f.statut === 'ANNULEE' ? 'FACTURE (ANNULÉE)' : 'FACTURE', 45);
-    doc.moveTo(45, doc.y + 4).lineTo(45 + largeur, doc.y + 4).strokeColor(OR).lineWidth(1.5).stroke();
-    doc.moveDown(1);
+    const doc = new PDFDocument({ size: 'A4', margins: { top: 50, bottom: 50, left: 50, right: 50 }, bufferPages: true, info: { Title: `Facture ${f.numero}` } });
+    const m = new MiseEnPage(doc);
+    m.entete(p.nomEtablissement, "« PLUS QU'UN CADRE, UNE SIGNATURE »", `FACTURE – CONTRAT DE RÉSERVATION${annulee ? ' (ANNULÉE)' : ''}`);
 
-    // Informations facture / client
-    const y0 = doc.y;
-    const info = (lib: string, val: string, x: number) => {
-      doc.font('Helvetica').fontSize(9).fillColor(GRIS).text(lib, x, doc.y, { continued: true }).font('Helvetica-Bold').fillColor('#1A2421').text(` ${val}`);
-    };
-    doc.y = y0;
-    info('N° de facture :', f.numero, 45);
-    info("Date d'émission :", formatDate(f.dateEmission), 45);
-    info('Date de réservation :', formatDate(r.createdAt), 45);
-    info("Date de l'événement :", formatDate(r.debut), 45);
-    info('Heure de début :', heureLocale(r.debut).replace(':', 'h'), 45);
-    info('Heure de fin :', heureLocale(r.finPrevue).replace(':', 'h'), 45);
-    info('Réservation :', r.reference, 45);
-    const yFin = doc.y;
-    doc.y = y0;
-    info('Client :', `${r.client.prenom} ${r.client.nom}`, 320);
-    info('Téléphone :', r.client.telephone, 320);
-    info('Événement :', `${r.typeEvenement.nom}${r.creneau ? ` — ${r.creneau.libelle}` : ''}${r.libelleEvenement ? ` (${r.libelleEvenement})` : ''}`, 320);
-    info('Zone :', r.zone?.nom ?? 'Non spécifiée', 320);
-    info('Personnes :', String(r.nbPersonnes), 320);
-    doc.y = Math.max(yFin, doc.y) + 15;
-
-    // Lignes
-    const colonnes = [
-      { titre: 'Désignation', x: 45, l: 255, align: 'left' as const },
-      { titre: 'Qté', x: 300, l: 45, align: 'right' as const },
-      { titre: 'Prix unitaire', x: 350, l: 95, align: 'right' as const },
-      { titre: 'Montant', x: 450, l: 95, align: 'right' as const },
-    ];
-    doc.rect(45, doc.y, largeur, 20).fill(VERT);
-    const yEntete = doc.y + 6;
-    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(9);
-    colonnes.forEach((c) => doc.text(c.titre, c.x + 4, yEntete, { width: c.l - 8, align: c.align }));
-    doc.y = yEntete + 20;
-    doc.font('Helvetica').fillColor('#1A2421');
-    for (const l of r.lignes) {
-      const y = doc.y;
-      doc.text(l.libelle, colonnes[0].x + 4, y, { width: colonnes[0].l - 8 });
-      const yApres = doc.y;
-      doc.text(String(l.quantite), colonnes[1].x + 4, y, { width: colonnes[1].l - 8, align: 'right' });
-      doc.text(fcfa(l.prixUnitaire), colonnes[2].x + 4, y, { width: colonnes[2].l - 8, align: 'right' });
-      doc.text(fcfa(l.montant), colonnes[3].x + 4, y, { width: colonnes[3].l - 8, align: 'right' });
-      doc.y = yApres + 5;
-      doc.moveTo(45, doc.y - 2).lineTo(45 + largeur, doc.y - 2).strokeColor('#DDE3E0').lineWidth(0.5).stroke();
-    }
-    const ligneTotal = (lib: string, val: string, gras = false) => {
-      const y = doc.y;
-      doc.font(gras ? 'Helvetica-Bold' : 'Helvetica').fontSize(gras ? 11 : 9.5).fillColor(gras ? VERT : '#1A2421');
-      doc.text(lib, 300, y, { width: 145, align: 'right' });
-      doc.text(val, 450, y, { width: 91, align: 'right' });
-      doc.moveDown(0.3);
-    };
-    doc.moveDown(0.5);
-    ligneTotal('Total', fcfa(r.totalFige), true);
-    ligneTotal('Déjà payé', fcfa(etat.montantPaye));
-    ligneTotal('Reste à payer', fcfa(etat.soldeRestant), true);
-    if (etat.soldeRestant > 0 && r.statut !== 'ANNULEE') {
-      doc.font('Helvetica').fontSize(8.5).fillColor(OR).text(`À régler au plus tard le ${formatDateHeure(r.dateLimiteSolde)}`, 300, doc.y, { width: 245, align: 'right' });
-    }
-    if (f.avoirs.length) {
-      doc.moveDown(0.5);
-      for (const a of f.avoirs) ligneTotal(`Avoir ${a.numero}`, fcfa(-a.montant));
+    // Les coordonnées non renseignées dans les paramètres ne sont pas affichées.
+    const coordonnees = [
+      { libelle: 'Adresse', valeur: p.adresseEtablissement },
+      { libelle: 'Téléphone', valeur: p.telephoneEtablissement },
+      { libelle: 'RCCM / NIF', valeur: p.rccmEtablissement },
+      { libelle: 'E-mail', valeur: p.emailEtablissement },
+    ].filter((c) => c.valeur);
+    if (coordonnees.length) {
+      m.titre("COORDONNÉES DE L'ÉTABLISSEMENT");
+      m.champs(coordonnees.reduce<Champ[][]>((l, c, i) => (i % 2 ? l[l.length - 1].push(c) : l.push([c]), l), []), true);
     }
 
-    // Paiements
-    doc.moveDown(1);
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(VERT).text('Paiements', 45);
-    doc.font('Helvetica').fontSize(9).fillColor('#1A2421');
-    const prestations = r.encaissements.filter((e) => e.nature !== 'CAUTION' && e.nature !== 'RESTITUTION_CAUTION');
-    if (!prestations.length) doc.text('Aucun paiement enregistré.');
-    for (const e of prestations) {
-      doc.text(`${formatDate(e.encaisseLe)} — ${LIBELLE_NATURE[e.nature]} — ${LIBELLE_MOYEN[e.moyen]} — ${fcfa(e.montant)}${e.recu ? ` (reçu ${e.recu.numero})` : ''}`);
-    }
+    m.titre('1. INFORMATIONS DE LA FACTURE ET DU CLIENT');
+    m.champs([
+      [{ libelle: 'N° de facture', valeur: f.numero }, { libelle: "Date d'émission", valeur: formatDate(f.dateEmission) }],
+      [{ libelle: 'Date de réservation', valeur: formatDate(r.createdAt) }, { libelle: "Date de l'événement", valeur: formatDate(r.debut) }],
+      [{ libelle: 'Nom / Organisation', valeur: nomClient }, { libelle: 'Réservation', valeur: r.reference }],
+      [{ libelle: 'Téléphone', valeur: r.client.telephone }, ...(r.client.email ? [{ libelle: 'E-mail', valeur: r.client.email }] : [])],
+      [{ libelle: "Nature de l'événement", valeur: `${r.typeEvenement.nom}${r.creneau ? ` – ${r.creneau.libelle}` : ''}${r.libelleEvenement ? ` (${r.libelleEvenement})` : ''}` }],
+    ]);
 
-    // Caution & prestataires
+    m.titre('2. ESPACE, CAPACITÉ ET HORAIRES');
+    const minutes = Math.round((r.finPrevue.getTime() - r.debut.getTime()) / 60_000);
+    const duree = `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+    const lendemain = dateLocale(r.finPrevue) !== dateLocale(r.debut) ? ` (le ${formatDate(r.finPrevue)})` : '';
+    m.champs([
+      [{ libelle: 'Espace / partie concernée', valeur: r.zone?.nom ?? 'Non spécifié' }, { libelle: "Nombre d'invités autorisé", valeur: String(r.nbPersonnes) }],
+      [{ libelle: 'Heure de début', valeur: heure(r.debut) }, { libelle: 'Heure de fin', valeur: heure(r.finPrevue) + lendemain }],
+      [{ libelle: 'Durée de location', valeur: `${duree}${r.heuresSup ? `, dont ${r.heuresSup} h supplémentaire${r.heuresSup > 1 ? 's' : ''}` : ''}` }],
+    ]);
+
+    // Une option « sur devis » est enregistrée à 0 FCFA : son prix reste à convenir.
+    const surDevis = (l: { type: string; montant: number }) => l.type === 'OPTION' && l.montant === 0;
+    const prestations = r.lignes.filter((l) => l.type !== 'REMISE');
+    const remise = r.lignes.filter((l) => l.type === 'REMISE').reduce((t, l) => t + l.montant, 0);
+    m.titre('3. DÉSIGNATION ET DÉTAIL DES PRESTATIONS');
+    m.tableau(['Désignation', 'Quantité × prix unitaire', 'Montant'], [0.5, 0.28, 0.22], [
+      ...prestations.map((l) => ({ cellules: [l.libelle, surDevis(l) ? '' : `${l.quantite} × ${fcfa(l.prixUnitaire)}`, surDevis(l) ? 'Sur devis' : fcfa(l.montant)] })),
+      { cellules: ['TOTAL BRUT', '', fcfa(r.totalFige - remise)], gras: true, fond: '#F7F1F1' },
+      { cellules: ['Remise appliquée', '', fcfa(remise)], gras: true },
+      { cellules: ['TOTAL NET À PAYER', '', fcfa(r.totalFige)], gras: true, fond: CREME },
+    ]);
+
+    m.titre('4. PRESTATIONS INCLUSES ET NON INCLUSES');
+    m.puces('Prestations incluses dans le prix :', prestations.filter((l) => !surDevis(l)).map((l) => l.libelle));
+    m.puces('Prestations non incluses / options :', [
+      ...prestations.filter(surDevis).map((l) => l.libelle),
+      ...r.prestataires.map((x) => `${x.type === 'TRAITEUR' ? 'Traiteur' : 'Décorateur'} externe choisi par le client : ${x.nom} (${x.telephone})`),
+      `Heure supplémentaire au-delà de la fin prévue : ${fcfa(p.heureSupPrix)} par heure entamée`,
+    ]);
+
+    const paiements = r.encaissements.filter((e) => e.nature !== 'CAUTION' && e.nature !== 'RESTITUTION_CAUTION');
+    m.titre('5. CONDITIONS DE RÈGLEMENT', 24 * (2 + f.avoirs.length) + 34 * paiements.length);
+    m.champs([
+      [{ libelle: 'Montant total net', valeur: fcfa(r.totalFige) }, { libelle: 'Montant réglé', valeur: fcfa(etat.montantPaye) }],
+      [
+        { libelle: 'Reliquat à payer', valeur: annulee ? 'Sans objet (réservation annulée)' : fcfa(etat.soldeRestant) },
+        { libelle: 'Date limite de paiement', valeur: annulee ? 'Sans objet' : etat.soldeRestant > 0 ? formatDateHeure(r.dateLimiteSolde) : 'Facture soldée' },
+      ],
+      ...paiements.map((e) => [
+        { libelle: LIBELLE_NATURE[e.nature], valeur: `${fcfa(e.montant)} le ${formatDate(e.encaisseLe)} – ${LIBELLE_MOYEN[e.moyen]}` },
+        { libelle: 'Référence / reçu', valeur: e.recu?.numero ?? e.referenceExterne ?? '–' },
+      ]),
+      ...f.avoirs.map((a) => [{ libelle: `Avoir ${a.numero}`, valeur: fcfa(a.montant) }]),
+    ]);
+
+    // Les conditions imprimées sont celles que le client a acceptées, dans leur version d'origine.
+    m.titre('6. CONDITIONS GÉNÉRALES DE LOCATION');
+    for (const a of articles(r.cgu.texte)) m.paragraphe(a.corps, a.titre);
+    m.paragraphe(`Version ${r.cgu.version}, acceptée par le client le ${formatDateHeure(r.cguAccepteesLe)}.`);
+
+    m.titre('7. NOTES ET MESSAGES IMPORTANTS');
+    if (r.notes.trim()) m.paragraphe(r.notes.trim(), 'Précisions du client : ');
     if (r.caution) {
-      doc.moveDown(0.6);
-      doc.font('Helvetica-Bold').fontSize(10).fillColor(VERT).text('Caution prestataires externes');
       const statut = { DUE: 'à verser', ENCAISSEE: 'encaissée', RESTITUEE: 'restituée', RETENUE_PARTIELLE: 'restituée en partie', RETENUE_TOTALE: 'retenue' }[r.caution.statut];
-      doc.font('Helvetica').fontSize(9).fillColor('#1A2421').text(
-        `${fcfa(r.caution.montant)} — ${statut}${r.caution.montantRetenu ? `, retenue ${fcfa(r.caution.montantRetenu)} (${r.caution.motifRetenue})` : ''}. Non incluse dans le total.`,
-      );
-      for (const x of r.prestataires) {
-        doc.text(`${x.type === 'TRAITEUR' ? 'Traiteur' : 'Décorateur'} externe : ${x.nom} (${x.telephone}) — engagement tenue HAWA DJEMAN et aucune publicité : accepté`);
-      }
+      const retenue = r.caution.montantRetenu ? `, retenue de ${fcfa(r.caution.montantRetenu)} (${r.caution.motifRetenue})` : '';
+      m.paragraphe(`${fcfa(r.caution.montant)} – ${statut}${retenue}. Non incluse dans le total.`, 'Caution prestataires externes : ');
     }
-
-    doc.moveDown(0.6);
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(VERT).text("Droit à l'image");
-    doc.font('Helvetica').fontSize(9).fillColor('#1A2421').text(
-      r.droitImage ? "Le client autorise HAWA DJEMAN à filmer et photographier l'événement pour sa communication." : "Le client n'autorise pas l'utilisation d'images de son événement.",
+    if (r.prestataires.length && r.prestataires.every((x) => x.engagementAccepte)) {
+      m.paragraphe('tenue HAWA DJEMAN obligatoire et aucune publicité sur place – engagement accepté.', 'Prestataires externes : ');
+    }
+    m.paragraphe(
+      r.droitImage ? "le client autorise HAWA DJEMAN à filmer et photographier l'événement pour sa communication." : "le client n'autorise pas l'utilisation d'images de son événement.",
+      "Droit à l'image : ",
+    );
+    m.encadre(
+      "IMPORTANT – Toute remise, gratuité, prestation supplémentaire, modification d'horaire ou autorisation exceptionnelle doit être écrite dans cette rubrique et validée par la direction. Les échanges verbaux ne modifient pas le présent contrat. En cas de contradiction, les conditions particulières datées et signées par les deux parties doivent être examinées avec le présent document.",
     );
 
-    // Signature
-    doc.moveDown(1.2);
-    const ySig = doc.y;
-    doc.fontSize(9).fillColor(GRIS).text('Signature du client', 45, ySig).text("Cachet de l'établissement", 350, ySig);
-    doc.moveDown(3);
+    m.titre('8. ACCEPTATION ET SIGNATURES', 230);
+    m.paragraphe(
+      "Je soussigné(e), client ou représentant dûment habilité, reconnais avoir vérifié les informations de la facture, pris connaissance des prestations incluses et non incluses, du nombre d'invités, des horaires, des modalités de paiement et des conditions générales. Je reconnais avoir reçu ou pouvoir demander un exemplaire du présent document et m'engage à respecter les règles d'utilisation des installations.",
+    );
+    m.espace(6);
+    m.paragraphe('Fait à : ....................................................   Le : ....................................................');
+    m.espace(4);
+    m.signatures(
+      { titre: `POUR ${p.nomEtablissement}`, champs: ['Nom : ........................................', 'Fonction : ...................................'], mention: 'Signature et cachet' },
+      { titre: 'POUR LE CLIENT', champs: [`Nom : ${nomClient}`, `Téléphone : ${r.client.telephone}`], mention: 'Signature précédée de « Lu et approuvé »' },
+    );
+    m.espace(10);
+    m.paragraphe("un exemplaire signé par chaque partie, accompagné du justificatif de l'avance et des éventuels paiements complémentaires.", 'À conserver : ');
 
-    // CGU
-    doc.addPage();
-    doc.font('Helvetica-Bold').fontSize(12).fillColor(VERT).text(`Conditions générales d'utilisation (version ${r.cgu.version})`);
-    doc.moveDown(0.5);
-    doc.font('Helvetica').fontSize(8.5).fillColor('#1A2421').text(r.cgu.texte, { align: 'justify', lineGap: 2 });
-
+    m.piedsDePage(`${p.nomEtablissement}  •  Document de réservation  •  ${f.numero}`);
     return enBuffer(doc);
   }
 
