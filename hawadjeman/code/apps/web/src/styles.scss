@@ -529,3 +529,174 @@ dialog.modal::backdrop { background: rgba(5, 26, 22, 0.5); backdrop-filter: blur
   color: var(--hdp-gold-dark);
   margin-bottom: 8px;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Espace de réservation en ligne (.espace-luxe)
+   Réservé à la page publique /reserver : le guichet garde le style pratique.
+   Sélecteurs volontairement plus précis que ceux des composants partagés.
+   ═══════════════════════════════════════════════════════════════ */
+.espace-luxe .layout > .stack,
+.espace-luxe app-demande-form > .stack { gap: 24px; }
+
+.espace-luxe .card {
+  padding: clamp(24px, 3.4vw, 40px);
+  border: 1px solid var(--hdp-border);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+}
+
+/* Titres d'étape : Dazzle, souligné d'un filet */
+.espace-luxe .card h2.etape {
+  font-family: var(--font-titre);
+  font-weight: 500;
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+  margin: 0 0 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hdp-border);
+  gap: 16px;
+}
+
+/* Étiquettes en petites capitales dorées */
+.espace-luxe label:not(.check) {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--hdp-gold-dark);
+  margin-bottom: 4px;
+}
+
+/* Champs soulignés, sans cadre */
+.espace-luxe input:not([type="checkbox"]):not([type="radio"]),
+.espace-luxe select {
+  border: none;
+  border-bottom: 1px solid var(--hdp-border-strong);
+  border-radius: 0;
+  background-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 15px;
+  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.espace-luxe select { padding-right: 28px; background-position: right 0 center; }
+.espace-luxe textarea {
+  border: 1px solid var(--hdp-border-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+.espace-luxe input:not([type="checkbox"]):not([type="radio"]):hover,
+.espace-luxe select:hover { border-bottom-color: rgba(8, 40, 35, 0.4); }
+.espace-luxe input:not([type="checkbox"]):not([type="radio"]):focus,
+.espace-luxe select:focus {
+  background-color: transparent;
+  border-bottom-color: var(--hdp-gold);
+  box-shadow: 0 1px 0 0 var(--hdp-gold);
+}
+.espace-luxe textarea:focus { background: transparent; border-color: var(--hdp-gold); box-shadow: none; }
+.espace-luxe input[type="checkbox"] { accent-color: var(--hdp-emerald); }
+.espace-luxe .check { font-weight: 400; line-height: 1.6; }
+
+/* Choix : étiquettes rectangulaires en petites capitales */
+.espace-luxe .chips { gap: 10px; }
+.espace-luxe .chip {
+  border-radius: 2px;
+  padding: 11px 18px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-color: var(--hdp-filet);
+  background: transparent;
+}
+.espace-luxe .chip:hover:not(:disabled):not(.on) { border-color: var(--hdp-emerald); background: transparent; }
+.espace-luxe .chip.on { background: var(--hdp-emerald); border-color: var(--hdp-emerald); color: var(--hdp-gold-light); }
+.espace-luxe .chip .muted { letter-spacing: 0.06em; }
+
+.espace-luxe .card .regles {
+  background: var(--hdp-surface-2);
+  border: 1px solid var(--hdp-filet);
+  border-left-width: 1px;
+  border-radius: var(--r-sm);
+}
+
+/* Devis : carton vert profond à cadre doré */
+.espace-luxe aside .card.devis {
+  background: linear-gradient(160deg, #10392d 0%, #082823 62%);
+  color: rgba(226, 235, 232, 0.86);
+  border: none;
+  padding: 40px 32px 32px;
+  box-shadow: var(--sh-3);
+}
+.espace-luxe aside .card.devis::before {
+  inset: 10px;
+  height: auto;
+  background: none;
+  border: 1px solid rgba(197, 167, 95, 0.32);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.espace-luxe aside .devis h3 {
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 24px;
+  font-family: var(--font-titre);
+  font-weight: 500;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  color: var(--hdp-gold-light);
+}
+.espace-luxe aside .devis h3::before,
+.espace-luxe aside .devis h3::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--hdp-gold);
+  opacity: 0.7;
+}
+.espace-luxe aside .devis .muted { color: rgba(214, 226, 222, 0.62); }
+.espace-luxe aside .devis .alert {
+  border-width: 1px;
+  border-left-width: 1px;
+  border-radius: 2px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.espace-luxe aside .devis .alert-ok { background: rgba(197, 167, 95, 0.08); border-color: rgba(197, 167, 95, 0.4); color: #ecdfba; }
+.espace-luxe aside .devis .alert-error { background: rgba(184, 67, 47, 0.14); border-color: rgba(232, 140, 120, 0.45); color: #f6cdc3; }
+.espace-luxe aside .devis .lignes td { padding: 11px 0; border-bottom: 1px dotted rgba(197, 167, 95, 0.28); color: rgba(236, 242, 240, 0.86); }
+.espace-luxe aside .devis .totaux div { color: rgba(226, 235, 232, 0.8); }
+.espace-luxe aside .devis .totaux .grand {
+  align-items: baseline;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(197, 167, 95, 0.45);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.espace-luxe aside .devis .totaux .grand span:last-child {
+  font-family: var(--font-titre);
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--hdp-gold-light);
+}
+.espace-luxe aside .devis a { color: var(--hdp-gold-light); text-decoration-color: rgba(220, 199, 146, 0.4); }
+.espace-luxe aside .devis .btn-gold:disabled { opacity: 0.38; }
+/* Plus d'air entre les lignes de champs (les marges en ligne des gabarits sont trop serrées ici). */
+.espace-luxe .card > div[style*="margin-top"] { margin-top: 24px !important; }
+.espace-luxe .card .grid-2, .espace-luxe .card .grid-3, .espace-luxe .card .grid-4 { gap: 22px 24px; }
+.espace-luxe aside .devis .lignes td.right,
+.espace-luxe aside .devis .totaux span:last-child { white-space: nowrap; padding-left: 12px; }
+@media (max-width: 600px) {
+  .espace-luxe aside .card.devis { padding: 34px 24px 26px; }
+  .espace-luxe aside .devis .totaux .grand span:last-child { font-size: 1.35rem; }
+  .espace-luxe aside .devis .btn-gold { letter-spacing: 0.06em; font-size: 11.5px; }
+}

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, Subject, Subscription, switchMap, of, catchError, tap } from 'rxjs';
 import { ApiService, messageErreur } from '../../core/api.service';
 import { PIPES } from '../../core/format';
-import { Catalogue, Devis, DisponibiliteZone } from '../../core/models';
+import { Catalogue, Devis, DisponibiliteZone, Media } from '../../core/models';
 import { DemandeForm } from '../../shared/demande-form';
 import { DemandeFormComponent } from '../../shared/demande-form.component';
 import { DevisPanelComponent } from '../../shared/devis-panel.component';
@@ -15,14 +15,19 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, DemandeFormComponent, DevisPanelComponent, ...PIPES],
   template: `
-    <div class="container page">
-      <div class="page-head">
-        <div>
-          <span class="eyebrow">Réservation en ligne</span>
-          <h1>Réserver chez Hawa Djeman Prestige</h1>
-          <p>Prix et disponibilité en temps réel. Paiement intégral par Orange Money, Moov Money, Wave, ou virement.</p>
-        </div>
+    <!-- Bandeau d'en-tête sur la photo d'accueil du site -->
+    <header class="bandeau">
+      <img *ngIf="photoBandeau as p" class="bandeau-photo" [src]="p.url" [attr.srcset]="p.srcset" sizes="100vw" alt="" />
+      <div class="bandeau-voile" aria-hidden="true"></div>
+      <div class="container bandeau-contenu">
+        <span class="bandeau-sur">Réservation en ligne</span>
+        <h1>Réserver votre événement</h1>
+        <span class="bandeau-filet" aria-hidden="true"></span>
+        <p>Prix et disponibilité en temps réel. Paiement intégral par Orange Money, Moov Money, Wave ou virement.</p>
       </div>
+    </header>
+
+    <div class="container page espace-luxe">
 
       <div class="alert alert-error" *ngIf="erreurChargement">{{ erreurChargement }}</div>
 
@@ -78,14 +83,37 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     </div>
   `,
   styles: [`
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+    .bandeau {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: #082823;
+      color: #fff;
+      text-align: center;
+      padding: clamp(56px, 8vw, 96px) 0 clamp(52px, 7vw, 84px);
+    }
+    .bandeau-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; z-index: -2; }
+    .bandeau-voile { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5, 26, 22, .78) 0%, rgba(5, 26, 22, .62) 50%, rgba(5, 26, 22, .88) 100%); }
+    .bandeau-contenu { display: flex; flex-direction: column; align-items: center; }
+    .bandeau-sur { display: inline-flex; align-items: center; gap: 16px; font-size: 11px; font-weight: 500; letter-spacing: .34em; text-transform: uppercase; color: #e4d3a4; }
+    .bandeau-sur::before, .bandeau-sur::after { content: ""; width: 36px; height: 1px; background: linear-gradient(90deg, transparent, #c5a75f); }
+    .bandeau-sur::after { transform: scaleX(-1); }
+    .bandeau h1 { margin: 22px 0 0; font-family: var(--font-titre); font-weight: 500; font-size: clamp(1.7rem, 3.6vw, 2.7rem); letter-spacing: .05em; line-height: 1.15; color: #fff; }
+    .bandeau-filet { display: block; width: 56px; height: 1px; margin: 24px 0 20px; background: linear-gradient(90deg, transparent, #c5a75f, transparent); }
+    .bandeau p { margin: 0; max-width: 560px; font-size: 15px; line-height: 1.8; color: rgba(236, 242, 240, .82); }
+    @media (max-width: 600px) {
+      .bandeau-sur { gap: 10px; font-size: 10px; letter-spacing: .24em; }
+      .bandeau-sur::before, .bandeau-sur::after { width: 20px; }
+    }
+    .page.espace-luxe { padding-top: clamp(36px, 5vw, 56px); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 32px; align-items: start; }
     @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
     /* Le résumé reste visible pendant le défilement (colonne de droite). */
     .layout > aside { position: sticky; top: calc(var(--header-h) + 20px); max-height: calc(100vh - var(--header-h) - 40px); overflow-y: auto; border-radius: var(--r-lg); scrollbar-width: none; }
     .layout > aside::-webkit-scrollbar { display: none; }
     @media (max-width: 960px) { .layout > aside { position: static; max-height: none; overflow: visible; } }
     .full { width: 100%; margin-top: 14px; padding: 13px 10px; font-size: 12px; letter-spacing: .1em; }
-    .cgu { white-space: pre-wrap; font-size: 12.5px; max-height: 220px; overflow: auto; background: var(--hdp-surface-2); border: 1px solid var(--hdp-border); padding: 14px; border-radius: 12px; }
+    .cgu { white-space: pre-wrap; font-size: 12.5px; line-height: 1.7; max-height: 220px; overflow: auto; background: var(--hdp-surface-2); border: 1px solid var(--hdp-filet); padding: 16px 18px; border-radius: var(--r-sm); }
     .full { min-height: 54px; border-radius: var(--r-sm); }
   `],
 })
@@ -105,6 +133,8 @@ export class ReservationPageComponent implements OnInit, OnDestroy {
   cguAcceptees = false;
   cguOuvertes = false;
   droitImage = true;
+  /** Photo de la bannière d'accueil, reprise en fond du bandeau. */
+  photoBandeau: Media | null = null;
   private derniereCle = '';
   private declencheur = new Subject<void>();
   private abonnement?: Subscription;
@@ -112,6 +142,10 @@ export class ReservationPageComponent implements OnInit, OnDestroy {
   constructor(private readonly api: ApiService, private readonly route: ActivatedRoute, private readonly router: Router) {}
 
   ngOnInit() {
+    this.api.site().subscribe({
+      next: (site) => (this.photoBandeau = site.hero.find((m) => m.type === 'IMAGE') ?? null),
+      error: () => {},
+    });
     this.abonnement = this.declencheur
       .pipe(
         debounceTime(350),
