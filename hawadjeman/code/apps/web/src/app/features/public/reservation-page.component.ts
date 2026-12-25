@@ -15,9 +15,10 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, DemandeFormComponent, DevisPanelComponent, ...PIPES],
   template: `
-    <!-- Bandeau d'en-tête sur la photo d'accueil du site -->
+    <!-- Bandeau d'en-tête : photo de la bannière d'accueil, sinon la 1re photo de la galerie, sinon l'aperçu de la vidéo -->
     <header class="bandeau">
-      <img *ngIf="photoBandeau as p" class="bandeau-photo" [src]="p.url" [attr.srcset]="p.srcset" sizes="100vw" alt="" />
+      <img *ngIf="photoBandeau as p; else apercuVideo" class="bandeau-photo" [src]="p.url" [attr.srcset]="p.srcset" sizes="100vw" alt="" />
+      <ng-template #apercuVideo><img class="bandeau-photo" src="assets/media/hero-poster.jpg" alt="" /></ng-template>
       <div class="bandeau-voile" aria-hidden="true"></div>
       <div class="container bandeau-contenu">
         <span class="bandeau-sur">Réservation en ligne</span>
@@ -133,7 +134,7 @@ export class ReservationPageComponent implements OnInit, OnDestroy {
   cguAcceptees = false;
   cguOuvertes = false;
   droitImage = true;
-  /** Photo de la bannière d'accueil, reprise en fond du bandeau. */
+  /** Fond du bandeau : photo de la bannière d'accueil, à défaut la première photo de la galerie. */
   photoBandeau: Media | null = null;
   private derniereCle = '';
   private declencheur = new Subject<void>();
@@ -143,7 +144,7 @@ export class ReservationPageComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.api.site().subscribe({
-      next: (site) => (this.photoBandeau = site.hero.find((m) => m.type === 'IMAGE') ?? null),
+      next: (site) => (this.photoBandeau = site.hero.find((m) => m.type === 'IMAGE') ?? site.galerie.find((m) => m.type === 'IMAGE') ?? null),
       error: () => {},
     });
     this.abonnement = this.declencheur
