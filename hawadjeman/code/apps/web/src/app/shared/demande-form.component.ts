@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PIPES } from '../core/format';
 import { DisponibiliteZone } from '../core/models';
@@ -15,19 +15,19 @@ import { DemandeForm } from './demande-form';
       <section class="card">
         <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(1) }}</span>Votre événement</h2>
         <div class="chips">
-          <button type="button" class="chip" *ngFor="let t of f.cat.types" [class.on]="t.id === f.typeId" (click)="f.choisirType(t); change.emit()">
+          <button type="button" class="chip" *ngFor="let t of f.cat.types" [class.on]="t.id === f.typeId" (click)="f.choisirType(t); change.emit(); apresChoix()">
             {{ t.nom }}
           </button>
         </div>
         <p class="field-hint" *ngIf="f.type?.description">{{ f.type?.description }}</p>
         <div *ngIf="f.type?.libelleLibre" style="margin-top: 12px">
           <label>Nature de l'événement *</label>
-          <input [(ngModel)]="f.libelleEvenement" maxlength="120" placeholder="Ex. : baptême, gala, conférence…" />
+          <input [(ngModel)]="f.libelleEvenement" (blur)="apresChoix()" maxlength="120" placeholder="Ex. : baptême, gala, conférence…" />
         </div>
         <div *ngIf="f.type?.creneaux?.length" style="margin-top: 14px">
           <label>Moment</label>
           <div class="chips">
-            <button type="button" class="chip" *ngFor="let c of f.type!.creneaux" [class.on]="c.id === f.creneauId" (click)="f.choisirCreneau(c); change.emit()">
+            <button type="button" class="chip" *ngFor="let c of f.type!.creneaux" [class.on]="c.id === f.creneauId" (click)="f.choisirCreneau(c); change.emit(); apresChoix()">
               {{ c.libelle }} <span class="muted small">{{ c.heureDebut }}–{{ c.heureFinStandard }}</span>
             </button>
           </div>
@@ -37,7 +37,7 @@ import { DemandeForm } from './demande-form';
       <section class="card" *ngIf="f.type?.zoneObligatoire">
         <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(2) }}</span>L'espace</h2>
         <div class="zones">
-          <button type="button" *ngFor="let z of f.cat.zones" class="zone" [class.on]="z.id === f.zoneId" (click)="f.zoneId = z.id; change.emit()">
+          <button type="button" *ngFor="let z of f.cat.zones" class="zone" [class.on]="z.id === f.zoneId" (click)="f.zoneId = z.id; zoneChoisie = true; change.emit(); apresChoix()">
             <img *ngIf="z.photos[0] as p" [src]="p.miniature" [attr.srcset]="p.srcset" sizes="240px" [alt]="p.texteAlt || z.nom" loading="lazy" />
             <div class="zone-ph" *ngIf="!z.photos.length">{{ z.nom }}</div>
             <div class="zone-txt">
@@ -51,7 +51,7 @@ import { DemandeForm } from './demande-form';
         </div>
       </section>
 
-      <section class="card">
+      <section class="card date-horaires" #dateHoraires>
         <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(3) }}</span>Date et horaires</h2>
         <div class="grid-4">
           <div><label>Date *</label><input type="date" [(ngModel)]="f.date" [min]="minDate" (change)="dateChange.emit(f.date)" /></div>
@@ -111,22 +111,23 @@ import { DemandeForm } from './demande-form';
     </div>
   `,
   styles: [`
+    .date-horaires { scroll-margin-top: calc(var(--header-h, 80px) + 20px); }
     .zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
     .zone {
       position: relative;
       text-align: left;
       border: 1px solid var(--hdp-border-strong);
-      border-radius: 18px;
+      border-radius: var(--r-sm);
       overflow: hidden;
       background: #fff;
-      padding: 6px;
+      padding: 0;
       cursor: pointer;
       font: inherit;
       color: inherit;
       transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
     }
-    .zone:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
-    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 3px rgba(197, 167, 95,.25), var(--sh-2); }
+    .zone:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
+    .zone.on { border-color: var(--hdp-gold); box-shadow: 0 0 0 1px var(--hdp-gold), var(--sh-2); }
     .zone.on::after {
       content: "";
       position: absolute;
@@ -140,26 +141,26 @@ import { DemandeForm } from './demande-form';
       animation: coche .35s var(--ease) both;
     }
     @keyframes coche { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-    .zone img, .zone-ph { width: 100%; height: 124px; object-fit: cover; display: block; border-radius: 13px; }
+    .zone img, .zone-ph { width: 100%; height: 130px; object-fit: cover; display: block; border-radius: 0; }
     .zone-ph { background: radial-gradient(circle at 30% 20%, #245540, #082823 75%); color: #ece1c1; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
-    .zone-txt { padding: 12px 8px 8px; display: grid; gap: 3px; }
-    .zone-txt strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--hdp-emerald); }
+    .zone-txt { padding: 14px 14px 14px; display: grid; gap: 3px; }
+    .zone-txt strong { font-family: var(--font-titre); font-size: 1.05rem; font-weight: 500; letter-spacing: .04em; color: var(--hdp-emerald); }
     .regles {
       margin-top: 18px;
       padding: 16px 20px;
       border: 1px solid var(--hdp-gold);
-      border-left-width: 5px;
-      border-radius: 14px;
+      border-left-width: 3px;
+      border-radius: var(--r-sm);
       background: #faf5e8;
       color: var(--hdp-emerald);
       font-size: 15.5px;
       line-height: 1.55;
     }
-    .regles-titre { display: flex; align-items: center; gap: 9px; font-size: 16.5px; font-weight: 700; }
+    .regles-titre { display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 600; }
     .regles-titre svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .regles ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; font-weight: 500; }
     .regles li::marker { color: var(--hdp-gold); }
-    .regles b { font-weight: 700; }
+    .regles b { font-weight: 600; }
     .regles .prix { white-space: nowrap; }
     .dispo { font-size: 12px; font-weight: 600; color: var(--hdp-success); }
     .dispo.pris { color: #8c5a00; }
@@ -171,7 +172,29 @@ export class DemandeFormComponent {
   @Input() numeroter = true;
   @Output() change = new EventEmitter<void>();
   @Output() dateChange = new EventEmitter<string>();
+  @ViewChild('dateHoraires') dateHoraires?: ElementRef<HTMLElement>;
   minDate = new Date().toISOString().slice(0, 10);
+  /** Vrai dès que l'utilisateur a cliqué un espace : la présélection automatique ne compte pas. */
+  zoneChoisie = false;
+
+  /**
+   * Quand les blocs « Votre événement » et « L'espace » sont remplis par l'utilisateur,
+   * fait défiler jusqu'au bloc « Date et horaires ».
+   */
+  apresChoix() {
+    const t = this.f.type;
+    if (!t) return;
+    if (t.libelleLibre && !this.f.libelleEvenement?.trim()) return;
+    if (t.creneaux?.length && !this.f.creneauId) return;
+    if (t.zoneObligatoire && (!this.f.zoneId || !this.zoneChoisie)) return;
+    // Laisse Angular afficher les changements (bloc espace masqué, numéros…) avant de mesurer.
+    setTimeout(() => {
+      const el = this.dateHoraires?.nativeElement;
+      if (!el) return;
+      const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', block: 'start' });
+    }, 50);
+  }
 
   etape(n: number) {
     if (!this.numeroter) return '';

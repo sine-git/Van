@@ -84,9 +84,9 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     .layout > aside { position: sticky; top: calc(var(--header-h) + 20px); max-height: calc(100vh - var(--header-h) - 40px); overflow-y: auto; border-radius: var(--r-lg); scrollbar-width: none; }
     .layout > aside::-webkit-scrollbar { display: none; }
     @media (max-width: 960px) { .layout > aside { position: static; max-height: none; overflow: visible; } }
-    .full { width: 100%; margin-top: 14px; padding: 13px; font-size: 15px; }
+    .full { width: 100%; margin-top: 14px; padding: 13px 10px; font-size: 12px; letter-spacing: .1em; }
     .cgu { white-space: pre-wrap; font-size: 12.5px; max-height: 220px; overflow: auto; background: var(--hdp-surface-2); border: 1px solid var(--hdp-border); padding: 14px; border-radius: 12px; }
-    .full { min-height: 54px; border-radius: 14px; }
+    .full { min-height: 54px; border-radius: var(--r-sm); }
   `],
 })
 export class ReservationPageComponent implements OnInit, OnDestroy {

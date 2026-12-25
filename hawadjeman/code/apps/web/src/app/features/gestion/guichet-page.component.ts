@@ -108,7 +108,7 @@ import { DevisPanelComponent } from '../../shared/devis-panel.component';
     .versement input { flex-shrink: 0; margin: 0; }
     .versement strong { margin-left: auto; white-space: nowrap; }
     .versement small { font-size: 12px; font-weight: 500; color: var(--hdp-muted); }
-    .full { width: 100%; margin-top: 12px; padding: 12px; }
+    .full { width: 100%; margin-top: 12px; padding: 12px 10px; letter-spacing: .08em; }
     hr { border: none; border-top: 1px solid var(--hdp-border); margin: 16px 0; }
   `],
 })
