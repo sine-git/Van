@@ -548,6 +548,40 @@ export class ReservationsService {
     });
   }
 
+  /**
+   * La liste filtrée, complétée de ce qu'il faut pour la fiche de suivi :
+   * décoration, options (avec leur code), prestataires externes et notes.
+   */
+  async pourExport(f: RechercheReservationsDto, limite = 5_000) {
+    const lignes = await this.liste(f, {}, limite);
+    const [details, options] = await Promise.all([
+      this.prisma.reservation.findMany({
+        where: { id: { in: lignes.map((r) => r.id) } },
+        select: {
+          id: true,
+          notes: true,
+          formuleDeco: { select: { nom: true } },
+          lignes: { where: { type: { in: ['OPTION', 'DECORATION'] } }, orderBy: { ordre: 'asc' }, select: { type: true, libelle: true, quantite: true } },
+          prestataires: { select: { type: true, nom: true, telephone: true } },
+        },
+      }),
+      this.prisma.optionPrestation.findMany({ select: { code: true, nom: true } }),
+    ]);
+    const parId = new Map(details.map((d) => [d.id, d]));
+    // Une ligne d'option garde son libellé (« Pause déjeuner », « X (sur devis) ») : on retrouve son code.
+    const codeDe = (libelle: string) => options.find((o) => libelle === o.nom || libelle.startsWith(`${o.nom} (`))?.code ?? null;
+    return lignes.map((r) => {
+      const d = parId.get(r.id);
+      return {
+        ...r,
+        notes: d?.notes ?? '',
+        formuleDeco: d?.formuleDeco ?? null,
+        prestations: (d?.lignes ?? []).map((l) => ({ ...l, code: l.type === 'OPTION' ? codeDe(l.libelle) : null })),
+        prestataires: d?.prestataires ?? [],
+      };
+    });
+  }
+
   /** Réservations avec un solde dû ou une caution non encaissée, les plus proches d'abord. */
   async aPercevoir() {
     const lignes = await this.liste(

@@ -69,8 +69,8 @@ export class ApiService {
   ficheClient(telephone: string) { return this.http.get<FicheClient>(`${this.base}/guichet/clients/${encodeURIComponent(telephone)}`); }
   devisGuichet(d: DemandeReservation) { return this.http.post<Devis>(`${this.base}/guichet/devis`, d); }
   reserverGuichet(d: any) { return this.http.post<Reservation>(`${this.base}/guichet/reservations`, d); }
-  /** Liste des réservations filtrée, en PDF ou en Excel. */
-  exporterReservations(format: 'pdf' | 'xlsx', f: { du?: string; au?: string; statut?: string; q?: string }) {
+  /** Liste des réservations filtrée, en PDF, Excel ou Word. */
+  exporterReservations(format: 'pdf' | 'xlsx' | 'docx', f: { du?: string; au?: string; statut?: string; q?: string }) {
     let params = new HttpParams();
     Object.entries(f).forEach(([k, v]) => { if (v) params = params.set(k, v); });
     return this.http.get(`${this.base}/reservations/export.${format}`, { params, responseType: 'blob' });

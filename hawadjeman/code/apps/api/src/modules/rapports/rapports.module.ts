@@ -112,7 +112,7 @@ export class RapportsController {
   @Get('exports/reservations.xlsx')
   async export(@Query('du') du: string | undefined, @Query('au') au: string | undefined, @Res() res: Response) {
     const p = this.s.periode(du, au);
-    const lignes = await this.reservations.liste({ du: p.du, au: p.au }, {}, 5_000);
+    const lignes = await this.reservations.pourExport({ du: p.du, au: p.au });
     const fichier = await listeXlsx(lignes, { du: p.du, au: p.au }, (await this.parametres.lire()).nomEtablissement);
     this.logger.log(`Export Excel du tableau de bord : ${lignes.length} réservation(s), du ${p.du} au ${p.au}`);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

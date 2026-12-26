@@ -25,6 +25,9 @@ import { ReservationListe } from '../../core/models';
         <button type="button" class="btn btn-outline btn-sm" (click)="exporter('xlsx')" [disabled]="!liste.length || exportEnCours">
           {{ exportEnCours === 'xlsx' ? 'Export…' : 'Exporter en Excel' }}
         </button>
+        <button type="button" class="btn btn-outline btn-sm" (click)="exporter('docx')" [disabled]="!liste.length || exportEnCours">
+          {{ exportEnCours === 'docx' ? 'Export…' : 'Exporter en Word' }}
+        </button>
       </div>
     </div>
 
@@ -80,7 +83,7 @@ export class ReservationsPageComponent implements OnInit {
   statuts = Object.entries(LIBELLE_STATUT);
   /** Filtres de la dernière recherche : l'export reprend exactement la liste affichée. */
   private filtres: { q: string; du: string; au: string; statut: string } = { q: '', du: '', au: '', statut: '' };
-  exportEnCours: '' | 'pdf' | 'xlsx' = '';
+  exportEnCours: '' | 'pdf' | 'xlsx' | 'docx' = '';
 
   constructor(private readonly api: ApiService, private readonly route: ActivatedRoute, private readonly router: Router) {}
 
@@ -103,7 +106,7 @@ export class ReservationsPageComponent implements OnInit {
     });
   }
 
-  exporter(format: 'pdf' | 'xlsx') {
+  exporter(format: 'pdf' | 'xlsx' | 'docx') {
     this.erreur = '';
     this.exportEnCours = format;
     this.api.exporterReservations(format, this.filtres).subscribe({

@@ -21,6 +21,7 @@ import {
   RestitutionCautionDto,
 } from './dto';
 import { listePdf, listeXlsx, resumeFiltres } from './export-liste';
+import { listeDocx } from './export-word';
 import { PreparationService } from './preparation.service';
 import { ReservationsService } from './reservations.service';
 
@@ -114,16 +115,22 @@ export class ReservationsGuichetController {
     return this.reservations.liste(f);
   }
 
-  /** La liste de l'écran, avec les mêmes filtres, en PDF ou en Excel (jusqu'à 5 000 lignes). */
+  /** La liste de l'écran, avec les mêmes filtres, en PDF, Excel ou Word (jusqu'à 5 000 lignes). */
   @Get('reservations/export.:format')
   async exporter(@Param('format') format: string, @Query() f: RechercheReservationsDto, @Res() res: Response) {
-    if (format !== 'pdf' && format !== 'xlsx') throw new BadRequestException('Format : pdf ou xlsx');
-    const lignes = await this.reservations.liste(f, {}, 5_000);
+    const types: Record<string, string> = {
+      pdf: 'application/pdf',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    };
+    if (!types[format]) throw new BadRequestException('Format : pdf, xlsx ou docx');
+    const lignes = await this.reservations.pourExport(f);
     const p = await this.parametres.lire();
     const nom = `reservations-${new Date().toISOString().slice(0, 10)}`;
-    const fichier = format === 'pdf' ? await listePdf(lignes, f, p.nomEtablissement) : await listeXlsx(lignes, f, p.nomEtablissement);
+    const generer = { pdf: listePdf, xlsx: listeXlsx, docx: listeDocx }[format as 'pdf' | 'xlsx' | 'docx'];
+    const fichier = await generer(lignes, f, p.nomEtablissement);
     this.logger.log(`Export ${format.toUpperCase()} : ${lignes.length} réservation(s) — ${resumeFiltres(f)}`);
-    res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Type', types[format]);
     res.setHeader('Content-Disposition', `attachment; filename="${nom}.${format}"`);
     res.setHeader('Cache-Control', 'private, no-store');
     res.end(fichier);
