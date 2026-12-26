@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import { ParametresService } from '../../common/parametres.service';
 import { PrismaService } from '../../common/prisma.service';
 import { dateLocale, fcfa, formatDate, formatDateHeure, heureLocale } from '../../common/temps';
+import { logo } from '../../common/logo';
 import { ComptesService } from '../caisse/comptes.service';
 import { articles, Champ, CREME, MiseEnPage } from './mise-en-page';
 
@@ -208,7 +209,8 @@ export class DocumentsService {
     const etat = await this.comptes.etat(this.prisma, r.id);
 
     // Ticket 80 mm (≈ 226 points), hauteur suffisante pour le contenu.
-    const doc = new PDFDocument({ size: [226, 440], margins: { top: 14, bottom: 14, left: 12, right: 12 }, info: { Title: `Reçu ${recu.numero}` } });
+    const marque = logo('noir');
+    const doc = new PDFDocument({ size: [226, marque ? 510 : 440], margins: { top: 14, bottom: 14, left: 12, right: 12 }, info: { Title: `Reçu ${recu.numero}` } });
     const w = 202;
     const centre = (t: string, taille = 8.5, gras = false) => doc.font(gras ? 'Helvetica-Bold' : 'Helvetica').fontSize(taille).text(t, 12, doc.y, { width: w, align: 'center' });
     const ligne = (lib: string, val: string, gras = false) => {
@@ -225,7 +227,13 @@ export class DocumentsService {
     };
 
     doc.fillColor('#000');
-    centre(p.nomEtablissement, 11, true);
+    if (marque) {
+      // Logo noir (imprimante thermique) : il porte déjà le nom de l'établissement.
+      doc.image(marque, 12 + (w - 64) / 2, doc.y, { width: 64 });
+      doc.y += 64 * (407 / 372) + 6;
+    } else {
+      centre(p.nomEtablissement, 11, true);
+    }
     if (p.adresseEtablissement) centre(p.adresseEtablissement, 7.5);
     if (p.telephoneEtablissement) centre(p.telephoneEtablissement, 7.5);
     tirets();

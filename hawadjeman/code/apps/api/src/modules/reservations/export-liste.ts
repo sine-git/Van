@@ -5,6 +5,7 @@
 import { Workbook } from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { dateLocale, fcfa, formatDate, heureLocale } from '../../common/temps';
+import { logo } from '../../common/logo';
 import { CREME, MiseEnPage } from '../facturation/mise-en-page';
 
 export const LIBELLE_STATUT: Record<string, string> = {
@@ -87,7 +88,7 @@ export function listePdf(lignes: LigneExport[], filtres: FiltresExport, etabliss
     info: { Title: 'Liste des réservations' },
   });
   const m = new MiseEnPage(doc);
-  m.entete(etablissement, `${resumeFiltres(filtres)}  ·  Montants en FCFA`, 'LISTE DES RÉSERVATIONS');
+  m.entete(etablissement, `${resumeFiltres(filtres)}  ·  Montants en FCFA`, 'LISTE DES RÉSERVATIONS', logo('clair'), 62);
   m.espace(14);
 
   const t = totaux(lignes);
@@ -157,12 +158,23 @@ export async function listeXlsx(lignes: LigneExport[], filtres: FiltresExport, e
   colonnes.forEach((c, i) => (ws.getColumn(i + 1).width = c.largeur));
 
   const derniere = String.fromCharCode(64 + colonnes.length);
-  ws.mergeCells(`A1:${derniere}1`);
-  ws.getCell('A1').value = `${etablissement} — Liste des réservations`;
-  ws.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF641D2F' } };
-  ws.mergeCells(`A2:${derniere}2`);
-  ws.getCell('A2').value = `${resumeFiltres(filtres)} — éditée le ${formatDate(new Date())} à ${heureLocale(new Date())}`;
-  ws.getCell('A2').font = { italic: true, color: { argb: 'FF7A7074' } };
+  // Logo en haut à gauche (colonnes A-B, lignes 1 à 3), titre à sa droite.
+  const image = logo('clair');
+  const debutTitre = image ? 'C' : 'A';
+  if (image) {
+    const id = wb.addImage({ buffer: image as any, extension: 'png' });
+    ws.addImage(id, { tl: { col: 0.15, row: 0.1 }, ext: { width: 86, height: 94 } });
+    ws.getRow(1).height = 34;
+    ws.getRow(2).height = 22;
+    ws.getRow(3).height = 22;
+  }
+  ws.mergeCells(`${debutTitre}1:${derniere}1`);
+  ws.getCell(`${debutTitre}1`).value = `${etablissement} — Liste des réservations`;
+  ws.getCell(`${debutTitre}1`).font = { bold: true, size: 14, color: { argb: 'FF641D2F' } };
+  ws.getCell(`${debutTitre}1`).alignment = { vertical: 'bottom' };
+  ws.mergeCells(`${debutTitre}2:${derniere}2`);
+  ws.getCell(`${debutTitre}2`).value = `${resumeFiltres(filtres)} — éditée le ${formatDate(new Date())} à ${heureLocale(new Date())}`;
+  ws.getCell(`${debutTitre}2`).font = { italic: true, color: { argb: 'FF7A7074' } };
 
   const entete = ws.getRow(4);
   colonnes.forEach((c, i) => (entete.getCell(i + 1).value = c.titre));

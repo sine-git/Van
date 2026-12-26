@@ -1,3 +1,5 @@
+import { logo } from '../../common/logo';
+
 /** Briques de mise en page de la « Facture – Contrat de réservation » (modèle papier de l'établissement). */
 
 export const BORDEAUX = '#641D2F';
@@ -54,10 +56,20 @@ export class MiseEnPage {
     this.doc.y += h;
   }
 
-  /** Nom, slogan et bandeau bordeaux de la première page. */
-  entete(nom: string, slogan: string, bandeau: string) {
+  /**
+   * Logo (ou, à défaut, nom de l'établissement), slogan et bandeau bordeaux de la première page.
+   * Le logo contient déjà le nom : on ne le répète pas en texte.
+   */
+  entete(nom: string, slogan: string, bandeau: string, image: Buffer | null = logo('clair'), hauteurLogo = 78) {
     const { doc, largeur } = this;
-    doc.font('Helvetica-Bold').fontSize(20).fillColor(BORDEAUX).text(nom, X, doc.y, { width: largeur, align: 'center' });
+    if (image) {
+      const { width, height } = (doc as any).openImage(image) as { width: number; height: number };
+      const l = (hauteurLogo * width) / height;
+      doc.image(image, X + (largeur - l) / 2, doc.y - 8, { height: hauteurLogo });
+      doc.y += hauteurLogo - 2;
+    } else {
+      doc.font('Helvetica-Bold').fontSize(20).fillColor(BORDEAUX).text(nom, X, doc.y, { width: largeur, align: 'center' });
+    }
     doc.font('Helvetica-Oblique').fontSize(9).fillColor(OR).text(slogan, X, doc.y, { width: largeur, align: 'center' });
     const y = doc.y + 9;
     doc.rect(X, y, largeur, 28).fillAndStroke(BORDEAUX, OR);

@@ -2,8 +2,12 @@ import { Controller, Get, Injectable, Logger, Module, Query, Res } from '@nestjs
 import { NatureEncaissement, StatutReservation } from '@prisma/client';
 import { Response } from 'express';
 import { Roles } from '../../common/auth';
+import { ParametresService } from '../../common/parametres.service';
 import { PrismaService } from '../../common/prisma.service';
-import { bornesJour, dateLocale, estDateValide, formatDate, heureLocale } from '../../common/temps';
+import { listeXlsx } from '../reservations/export-liste';
+import { ReservationsModule } from '../reservations/reservations.module';
+import { ReservationsService } from '../reservations/reservations.service';
+import { bornesJour, dateLocale, estDateValide } from '../../common/temps';
 
 const NATURES_CA: NatureEncaissement[] = ['ACOMPTE', 'SOLDE', 'TOTAL', 'REMBOURSEMENT'];
 
@@ -76,32 +80,6 @@ export class RapportsService {
     };
   }
 
-  /** Réservations de la période au format CSV pour Excel. */
-  async exportReservations(du?: string, au?: string): Promise<string> {
-    const p = this.periode(du, au);
-    const lignes = await this.prisma.reservation.findMany({
-      where: { debut: { gte: p.debut, lt: p.fin } },
-      orderBy: { debut: 'asc' },
-      include: { client: true, zone: true, typeEvenement: true, creneau: true, facture: true, encaissements: true },
-    });
-    const echapper = (v: unknown) => {
-      const s = String(v ?? '');
-      return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const entete = ['Référence', 'Facture', 'Date', 'Début', 'Fin', 'Type', 'Moment', 'Zone', 'Personnes', 'Client', 'Téléphone', 'Canal', 'Statut', 'Total', 'Payé', 'Reste'];
-    const corps = lignes.map((r) => {
-      const payeTotal = r.encaissements.filter((e) => NATURES_CA.includes(e.nature)).reduce((s, e) => s + e.montant, 0);
-      return [
-        r.reference, r.facture?.numero, formatDate(r.debut), heureLocale(r.debut), heureLocale(r.finPrevue), r.typeEvenement.nom, r.creneau?.libelle,
-        r.zone?.nom, r.nbPersonnes, `${r.client.prenom} ${r.client.nom}`, r.client.telephone, r.canal, r.statut, r.totalFige, payeTotal,
-        r.statut === 'ANNULEE' ? 0 : Math.max(0, r.totalFige - payeTotal),
-      ].map(echapper).join(';');
-    });
-    this.logger.log(`Export CSV : ${lignes.length} réservation(s), du ${p.du} au ${p.au}`);
-    // BOM UTF-8 + « ; » : s'ouvre directement dans Excel en français.
-    return '﻿' + [entete.join(';'), ...corps].join('\n');
-  }
-
   /** 300 dernières actions sensibles, filtrables par élément. */
   journal(entite?: string, entiteId?: string) {
     return this.prisma.journalAudit.findMany({
@@ -117,19 +95,30 @@ export class RapportsService {
 @Roles('ADMIN')
 @Controller('admin')
 export class RapportsController {
-  constructor(private readonly s: RapportsService) {}
+  private readonly logger = new Logger('Exports');
+
+  constructor(
+    private readonly s: RapportsService,
+    private readonly reservations: ReservationsService,
+    private readonly parametres: ParametresService,
+  ) {}
 
   @Get('tableau-de-bord')
   tableau(@Query('du') du?: string, @Query('au') au?: string) {
     return this.s.tableauDeBord(du, au);
   }
 
-  @Get('exports/reservations.csv')
+  /** Réservations de la période en Excel (même classeur, avec logo, que la liste des réservations). */
+  @Get('exports/reservations.xlsx')
   async export(@Query('du') du: string | undefined, @Query('au') au: string | undefined, @Res() res: Response) {
-    const csv = await this.s.exportReservations(du, au);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="reservations.csv"');
-    res.end(csv);
+    const p = this.s.periode(du, au);
+    const lignes = await this.reservations.liste({ du: p.du, au: p.au }, {}, 5_000);
+    const fichier = await listeXlsx(lignes, { du: p.du, au: p.au }, (await this.parametres.lire()).nomEtablissement);
+    this.logger.log(`Export Excel du tableau de bord : ${lignes.length} réservation(s), du ${p.du} au ${p.au}`);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="reservations-${p.du}-${p.au}.xlsx"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(fichier);
   }
 
   @Get('journal')
@@ -138,5 +127,5 @@ export class RapportsController {
   }
 }
 
-@Module({ controllers: [RapportsController], providers: [RapportsService] })
+@Module({ imports: [ReservationsModule], controllers: [RapportsController], providers: [RapportsService] })
 export class RapportsModule {}

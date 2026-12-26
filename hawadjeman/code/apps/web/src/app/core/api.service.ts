@@ -146,11 +146,11 @@ export class ApiService {
     if (au) params = params.set('au', au);
     return this.http.get<any>(`${this.base}/admin/tableau-de-bord`, { params });
   }
-  exportCsv(du?: string, au?: string) {
+  exportExcel(du?: string, au?: string) {
     let params = new HttpParams();
     if (du) params = params.set('du', du);
     if (au) params = params.set('au', au);
-    return this.http.get(`${this.base}/admin/exports/reservations.csv`, { params, responseType: 'blob' });
+    return this.http.get(`${this.base}/admin/exports/reservations.xlsx`, { params, responseType: 'blob' });
   }
   journal() { return this.http.get<any[]>(`${this.base}/admin/journal`); }
 }

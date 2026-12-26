@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService, messageErreur } from '../../../core/api.service';
 import { jourIso, LIBELLE_MOYEN, LIBELLE_STATUT, PIPES } from '../../../core/format';
 
-/** Tableau de bord : chiffre d'affaires, répartition, occupation, sommes dues ; export CSV. */
+/** Tableau de bord : chiffre d'affaires, répartition, occupation, sommes dues ; export Excel. */
 @Component({
   selector: 'app-tableau-page',
   standalone: true,
@@ -88,11 +88,11 @@ export class TableauPageComponent implements OnInit {
   }
 
   exporter() {
-    this.api.exportCsv(this.du, this.au).subscribe({
+    this.api.exportExcel(this.du, this.au).subscribe({
       next: (b) => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(b);
-        a.download = `reservations-${this.du}-${this.au}.csv`;
+        a.download = `reservations-${this.du}-${this.au}.xlsx`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       },
