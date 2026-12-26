@@ -44,6 +44,7 @@ class ZoneDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(60) nom?: string;
   @IsOptional() @IsString() @MaxLength(1000) description?: string;
   @IsOptional() @IsInt() @Min(1) capacite?: number;
+  @IsOptional() @IsBoolean() toutLeSite?: boolean;
   @IsOptional() @IsInt() ordre?: number;
   @IsOptional() @IsBoolean() actif?: boolean;
 }
@@ -75,6 +76,9 @@ class TarifDto {
   @IsOptional() @IsUUID() creneauId?: string | null;
   @IsInt() @Min(0) montant: number;
   @IsEnum(UniteTarif) unite: UniteTarif;
+  /** Forfait seulement : personnes comprises, puis prix de chaque personne en plus. */
+  @IsOptional() @IsInt() @Min(1) personnesIncluses?: number | null;
+  @IsOptional() @IsInt() @Min(0) prixPersonneSup?: number | null;
   @IsOptional() @IsISO8601() valideDu?: string;
 }
 
@@ -227,7 +231,11 @@ export class CatalogueService {
         else await tx.tarif.update({ where: { id: t.id }, data: { valideAu: veille } });
       }
       const cree = await tx.tarif.create({
-        data: { typeEvenementId: dto.typeEvenementId, zoneId: dto.zoneId ?? null, creneauId: dto.creneauId ?? null, montant: dto.montant, unite: dto.unite, valideDu },
+        data: { typeEvenementId: dto.typeEvenementId, zoneId: dto.zoneId ?? null, creneauId: dto.creneauId ?? null, montant: dto.montant, unite: dto.unite, valideDu,
+          ...(dto.unite === UniteTarif.FORFAIT && dto.personnesIncluses
+            ? { personnesIncluses: dto.personnesIncluses, prixPersonneSup: dto.prixPersonneSup ?? 0 }
+            : {}),
+        },
       });
       await this.audit.tracer(tx, { utilisateurId: u.sub, action: 'NOUVEAU_TARIF', entite: 'Tarif', entiteId: cree.id, avant: precedents, apres: cree });
       return cree;

@@ -83,4 +83,43 @@ describe('Calcul du prix', () => {
     expect(r.lignes[0].quantite).toBe(4);
     expect(r.heuresSup).toBe(1);
   });
+
+  describe('séminaire : forfait 750 000 FCFA jusqu’à 100 personnes, puis 7 500 FCFA par personne', () => {
+    const location = { libelle: 'Location Salle — Séminaire', montant: 750_000, unite: UniteTarif.FORFAIT, personnesIncluses: 100, prixPersonneSup: 7_500 };
+    const repas = [
+      { nom: 'Petit-déjeuner', prix: 2_500, unite: UniteTarif.PAR_PERSONNE, surDevis: false },
+      { nom: 'Pause déjeuner', prix: 5_000, unite: UniteTarif.PAR_PERSONNE, surDevis: false },
+    ];
+
+    it('moins de 100 personnes : le forfait minimum s’applique', () => {
+      const r = calculerPrix(entree({ nbPersonnes: 60, location }));
+      expect(r.lignes).toHaveLength(1);
+      expect(r.lignes[0].libelle).toContain("jusqu'à 100 personnes");
+      expect(r.total).toBe(750_000);
+    });
+
+    it('exactement 100 personnes : pas de supplément', () => {
+      expect(calculerPrix(entree({ nbPersonnes: 100, location })).total).toBe(750_000);
+    });
+
+    it('130 personnes : 30 personnes en plus à 7 500 FCFA', () => {
+      const r = calculerPrix(entree({ nbPersonnes: 130, location }));
+      const sup = r.lignes[1];
+      expect(sup.libelle).toBe('Personnes au-delà de 100');
+      expect(sup.quantite).toBe(30);
+      expect(sup.montant).toBe(225_000);
+      expect(r.total).toBe(975_000);
+    });
+
+    it('les repas choisis sont facturés pour chaque participant', () => {
+      const r = calculerPrix(entree({ nbPersonnes: 130, location, options: repas }));
+      expect(r.total).toBe(975_000 + 130 * 2_500 + 130 * 5_000);
+    });
+
+    it('un forfait sans personnes incluses reste un forfait simple', () => {
+      const r = calculerPrix(entree({ nbPersonnes: 400 }));
+      expect(r.lignes).toHaveLength(1);
+      expect(r.total).toBe(1_500_000);
+    });
+  });
 });

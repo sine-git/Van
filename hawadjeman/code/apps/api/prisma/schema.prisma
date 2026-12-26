@@ -144,6 +144,8 @@ model Zone {
   nom         String
   description String   @default("")
   capacite    Int
+  /// « Tout l'espace » : le réserver bloque toutes les autres zones, et chacune d'elles le bloque.
+  toutLeSite  Boolean  @default(false)
   ordre       Int      @default(0)
   actif       Boolean  @default(true)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
@@ -215,6 +217,9 @@ model Tarif {
   creneau         Creneau?      @relation(fields: [creneauId], references: [id])
   montant         Int
   unite           UniteTarif    @default(FORFAIT)
+  /// Forfait : nombre de personnes comprises (ex. 100). Au-delà, chaque personne coûte prixPersonneSup.
+  personnesIncluses Int?
+  prixPersonneSup   Int?
   valideDu        DateTime      @default(now()) @db.Date
   valideAu        DateTime?     @db.Date
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)

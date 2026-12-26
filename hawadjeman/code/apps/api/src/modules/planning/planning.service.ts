@@ -48,12 +48,32 @@ export class PlanningService {
     return expirees.length;
   }
 
+  /**
+   * Zones à vérifier pour bloquer `zoneId` : « Tout l'espace » touche toutes les zones,
+   * et une zone simple touche aussi « Tout l'espace ».
+   */
+  async zonesLiees(db: Db, zoneId: string): Promise<string[]> {
+    const zones = await db.zone.findMany({ select: { id: true, toutLeSite: true } });
+    const zone = zones.find((z) => z.id === zoneId);
+    if (zone?.toutLeSite) return zones.map((z) => z.id);
+    return [zoneId, ...zones.filter((z) => z.toutLeSite && z.id !== zoneId).map((z) => z.id)];
+  }
+
+  /**
+   * Sérialise les prises de créneau : la contrainte PostgreSQL protège une même zone,
+   * ce verrou protège aussi « Tout l'espace » contre une zone simple réservée au même instant.
+   */
+  async verrouillerPlanning(db: Db) {
+    await db.$queryRaw`SELECT pg_advisory_xact_lock(4100)::text`;
+  }
+
   /** Ce qui empêche de bloquer `zoneId` de `debut` à `finBlocage` (vide = libre). */
   async conflits(db: Db, zoneId: string, debut: Date, finEvenement: Date, finBlocage: Date, exclureReservationId?: string): Promise<Conflit[]> {
     const maintenant = new Date();
+    const zoneIds = await this.zonesLiees(db, zoneId);
     const occupations = await db.occupation.findMany({
       where: {
-        zoneId,
+        zoneId: { in: zoneIds },
         statut: { not: StatutOccupation.LIBEREE },
         debut: { lt: finBlocage },
         finBlocage: { gt: debut },
@@ -63,7 +83,7 @@ export class PlanningService {
       include: { reservation: { select: { reference: true, finPrevue: true } } },
     });
     const fermetures = await db.fermeture.findMany({
-      where: { OR: [{ zoneId }, { zoneId: null }], debut: { lt: finEvenement }, fin: { gt: debut } },
+      where: { OR: [{ zoneId: { in: zoneIds } }, { zoneId: null }], debut: { lt: finEvenement }, fin: { gt: debut } },
     });
     return [
       ...occupations.map<Conflit>((o) => ({
@@ -100,14 +120,17 @@ export class PlanningService {
     const fermetures = await this.prisma.fermeture.findMany({
       where: { debut: { lt: fenetreFin }, fin: { gt: fenetreDebut } },
     });
+    const toutLeSite = new Set(zones.filter((z) => z.toutLeSite).map((z) => z.id));
+    // « Tout l'espace » est pris dès qu'une zone l'est, et inversement.
+    const touche = (z: { id: string; toutLeSite: boolean }, zoneId: string) => z.toutLeSite || zoneId === z.id || toutLeSite.has(zoneId);
     return zones.map((z) => ({
       zoneId: z.id,
       code: z.code,
       nom: z.nom,
       plagesPrises: [
-        ...occupations.filter((o) => o.zoneId === z.id).map((o) => ({ debut: o.debut, fin: o.finBlocage, motif: 'Réservé' })),
+        ...occupations.filter((o) => touche(z, o.zoneId)).map((o) => ({ debut: o.debut, fin: o.finBlocage, motif: 'Réservé' })),
         ...fermetures
-          .filter((f) => !f.zoneId || f.zoneId === z.id)
+          .filter((f) => !f.zoneId || touche(z, f.zoneId))
           .map((f) => ({ debut: f.debut, fin: f.fin, motif: 'Fermé' })),
       ],
     }));

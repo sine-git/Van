@@ -17,6 +17,7 @@ export const DEFINITION_PARAMETRES: Record<string, TypeParam> = {
   SEUIL_ANNULATIONS_ALERTE: 'entier',
   EXIGER_TOTAL_CLIENT_A_RISQUE: 'booleen',
   RAPPELS_SOLDE_JOURS: 'liste-entiers',
+  DELAI_SOLDE_JOURS: 'entier',
   NOM_ETABLISSEMENT: 'texte',
   ADRESSE_ETABLISSEMENT: 'texte',
   TELEPHONE_ETABLISSEMENT: 'texte',
@@ -37,6 +38,8 @@ export interface Parametres {
   seuilAnnulationsAlerte: number;
   exigerTotalClientARisque: boolean;
   rappelsSoldeJours: number[];
+  /** Le solde doit être payé ce nombre de jours avant l'événement. */
+  delaiSoldeJours: number;
   nomEtablissement: string;
   adresseEtablissement: string;
   telephoneEtablissement: string;
@@ -70,6 +73,7 @@ export class ParametresService {
         .split(',')
         .map((s) => Number(s.trim()))
         .filter((n) => Number.isInteger(n) && n > 0),
+      delaiSoldeJours: entier('DELAI_SOLDE_JOURS', 7),
       nomEtablissement: v.NOM_ETABLISSEMENT ?? 'HAWA DJEMAN PRESTIGE',
       adresseEtablissement: v.ADRESSE_ETABLISSEMENT ?? '',
       telephoneEtablissement: v.TELEPHONE_ETABLISSEMENT ?? '',

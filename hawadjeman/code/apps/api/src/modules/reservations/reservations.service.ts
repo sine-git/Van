@@ -102,6 +102,8 @@ export class ReservationsService {
       lignes: prep.calcul.lignes,
       total: prep.calcul.total,
       acompteMinimum: prep.calcul.acompteMinimum,
+      dateLimiteSolde: prep.soldeImmediat ? null : prep.dateLimiteSolde,
+      soldeImmediat: prep.soldeImmediat,
       caution: prep.calcul.caution,
     };
   }
@@ -181,7 +183,7 @@ export class ReservationsService {
         statut: opts.statut,
         totalFige: prep.calcul.total,
         acompteMinimum: prep.calcul.acompteMinimum,
-        dateLimiteSolde: prep.debut,
+        dateLimiteSolde: prep.soldeImmediat ? prep.debut : prep.dateLimiteSolde,
         notes: dto.notes?.trim() ?? '',
         creeParId: opts.creeParId,
         lignes: { create: prep.calcul.lignes.map((l, i) => ({ ...l, ordre: i })) },
@@ -192,6 +194,7 @@ export class ReservationsService {
 
     if (prep.zone && prep.type.bloqueZone) {
       // Avant de prendre le créneau, on libère les blocages expirés de cette zone.
+      await this.planning.verrouillerPlanning(tx);
       await this.planning.libererBlocagesExpires(tx, prep.zone.id);
       const conflits = await this.planning.conflits(tx, prep.zone.id, prep.debut, prep.fin, prep.finBlocage);
       if (conflits.length) this.preparation.exigerDisponible({ ...prep, conflits });
@@ -226,7 +229,9 @@ export class ReservationsService {
         if (dto.paiement.montant > total) throw new BadRequestException(`Le montant dépasse le total (${fcfa(total)})`);
         if (dto.paiement.montant < acompteMinimum) {
           throw new BadRequestException(
-            exigerTotal
+            prep.soldeImmediat
+              ? `Événement dans moins de ${p.delaiSoldeJours} jours : paiement intégral exigé (${fcfa(total)})`
+              : exigerTotal
               ? `Client signalé : paiement intégral exigé (${fcfa(total)})`
               : `Acompte insuffisant : minimum ${p.acomptePourcentage} %, soit ${fcfa(acompteMinimum)}`,
           );
@@ -329,6 +334,7 @@ export class ReservationsService {
 
     if (r.occupation && r.occupation.statut !== StatutOccupation.FERME) {
       if (r.occupation.statut === StatutOccupation.LIBEREE) {
+        await this.planning.verrouillerPlanning(tx);
         const conflits = await this.planning.conflits(tx, r.occupation.zoneId, r.occupation.debut, r.finPrevue, r.occupation.finBlocage, r.id);
         if (conflits.length) {
           await tx.reservation.update({
@@ -581,7 +587,7 @@ export class ReservationsService {
           return;
         }
         this.logger.warn(`${r.reference} annulée : il restait ${etat.soldeRestant} FCFA à payer`);
-        await this.annulerDansTransaction(tx, id, 'Solde non réglé le jour de l’événement', true, null);
+        await this.annulerDansTransaction(tx, id, 'Solde non réglé à la date limite', true, null);
         n++;
       });
     }
@@ -630,7 +636,7 @@ export class ReservationsService {
     const r = await tx.reservation.findUniqueOrThrow({ where: { id: reservationId }, include: { zone: true, typeEvenement: true } });
     const etat = await this.comptes.etat(tx, reservationId);
     const lieu = r.zone ? ` (${r.zone.nom})` : '';
-    const reste = etat.soldeRestant > 0 ? ` Reste à payer : ${fcfa(etat.soldeRestant)} au plus tard le jour de l'événement.` : '';
+    const reste = etat.soldeRestant > 0 ? ` Reste à payer : ${fcfa(etat.soldeRestant)} au plus tard le ${formatDateHeure(r.dateLimiteSolde)}.` : '';
     await this.notifications.planifier(tx, {
       clientId: r.clientId, reservationId, modele: 'CONFIRMATION',
       message: `HAWA DJEMAN : réservation ${r.reference} confirmée — ${r.typeEvenement.nom}${lieu} le ${formatDateHeure(r.debut)}. Payé : ${fcfa(etat.montantPaye)}.${reste}`,
@@ -638,11 +644,11 @@ export class ReservationsService {
     const maintenant = Date.now();
     if (etat.soldeRestant > 0) {
       for (const jours of p.rappelsSoldeJours) {
-        const quand = ajouterHeures(r.debut, -24 * jours);
+        const quand = ajouterHeures(r.dateLimiteSolde, -24 * jours);
         if (quand.getTime() > maintenant) {
           await this.notifications.planifier(tx, {
             clientId: r.clientId, reservationId, modele: 'RAPPEL_SOLDE', prevueLe: quand,
-            message: `HAWA DJEMAN : rappel, il reste ${fcfa(etat.soldeRestant)} à régler pour votre réservation ${r.reference} du ${formatDateHeure(r.debut)}. Sans paiement, elle sera annulée le jour J.`,
+            message: `HAWA DJEMAN : rappel, il reste ${fcfa(etat.soldeRestant)} à régler pour votre réservation ${r.reference} du ${formatDateHeure(r.debut)}. Sans paiement au plus tard le ${formatDateHeure(r.dateLimiteSolde)}, elle sera annulée.`,
           });
         }
       }

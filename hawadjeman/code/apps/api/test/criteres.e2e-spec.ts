@@ -126,6 +126,20 @@ describe('Disponibilité', () => {
     expect((await guichet({ date, zoneId: zone('JARDIN') })).status).toBe(201);
   });
 
+  it('« Tout l’espace » bloque salle, jardin et piscine, et chacune d’elles le bloque', async () => {
+    const date = jour(25);
+    expect((await guichet({ date, zoneId: zone('COMPLEXE'), nbPersonnes: 600 })).status).toBe(201);
+    expect((await guichet({ date })).status).toBe(409);
+    expect((await guichet({ date, zoneId: zone('PISCINE'), nbPersonnes: 50 })).status).toBe(409);
+
+    const autreJour = jour(28); // loin du 25 : la fenêtre des disponibilités déborde sur la veille
+    expect((await guichet({ date: autreJour, zoneId: zone('JARDIN') })).status).toBe(201);
+    expect((await guichet({ date: autreJour, zoneId: zone('COMPLEXE') })).status).toBe(409);
+    const { body: dispo } = await get(`/public/disponibilites?date=${autreJour}`, null);
+    expect(dispo.find((d: any) => d.code === 'COMPLEXE').plagesPrises.length).toBe(1);
+    expect(dispo.find((d: any) => d.code === 'SALLE').plagesPrises.length).toBe(0);
+  });
+
   it('refuse un début avant l’ouverture (09h) et une capacité dépassée', async () => {
     expect((await post('/guichet/devis', caisse, pourDevis(demande({ heureDebut: '08:00' })))).status).toBe(400);
     expect((await post('/guichet/devis', caisse, pourDevis(demande({ zoneId: zone('PISCINE'), nbPersonnes: 10_000 })))).status).toBe(400);
@@ -195,6 +209,24 @@ describe('Encaissement au guichet', () => {
     expect(r50.status).toBe(201);
     expect(r50.body.statut).toBe('ACOMPTE_VERSE');
     expect(r50.body.soldeRestant).toBe(devis.total - devis.acompteMinimum);
+  });
+
+  it('solde à régler 7 jours avant l’événement ; à moins de 7 jours, paiement intégral exigé', async () => {
+    const d = demande({ date: jour(24) });
+    const { body: devis } = await post('/guichet/devis', caisse, pourDevis(d));
+    const r = await post('/guichet/reservations', caisse, { ...d, paiement: { moyen: 'ESPECES', montant: devis.acompteMinimum } });
+    expect(r.status).toBe(201);
+    const enBase = await prisma.reservation.findUniqueOrThrow({ where: { id: r.body.id } });
+    expect(enBase.debut.getTime() - enBase.dateLimiteSolde.getTime()).toBe(7 * 86_400_000);
+
+    const proche = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    const dp = demande({ date: proche, zoneId: zone('PISCINE'), nbPersonnes: 50 });
+    const { body: devisProche } = await post('/guichet/devis', caisse, pourDevis(dp));
+    expect(devisProche.soldeImmediat).toBe(true);
+    expect(devisProche.acompteMinimum).toBe(devisProche.total);
+    const acompte = await post('/guichet/reservations', caisse, { ...dp, paiement: { moyen: 'ESPECES', montant: Math.ceil(devisProche.total / 2) } });
+    expect(acompte.status).toBe(400);
+    expect(acompte.body.message).toContain('moins de 7 jours');
   });
 
   it('solde payé → confirmée ; un trop-perçu est refusé', async () => {

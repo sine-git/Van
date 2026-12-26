@@ -20,7 +20,14 @@ export interface EntreeCalcul {
   /** Fin standard du créneau (ou minuit) : au-delà, heures supplémentaires. */
   finStandard: Date;
   nbPersonnes: number;
-  location: { libelle: string; montant: number; unite: UniteTarif } | null;
+  location: {
+    libelle: string;
+    montant: number;
+    unite: UniteTarif;
+    /** Forfait valable jusqu'à ce nombre de personnes ; au-delà, prixPersonneSup par personne. */
+    personnesIncluses?: number | null;
+    prixPersonneSup?: number | null;
+  } | null;
   formuleDeco: { nom: string; prixParPersonne: number } | null;
   options: { nom: string; prix: number; unite: UniteTarif; surDevis: boolean }[];
   prixHeureSup: number;
@@ -55,8 +62,22 @@ export function calculerPrix(e: EntreeCalcul): ResultatCalcul {
   const heuresSup = heuresEntamees(e.finStandard, e.fin);
 
   if (e.location) {
-    const q = quantitePourUnite(e.location.unite, e.nbPersonnes, heuresNormales);
-    lignes.push({ type: TypeLigne.LOCATION, libelle: e.location.libelle, quantite: q, prixUnitaire: e.location.montant, montant: q * e.location.montant });
+    const l = e.location;
+    const inclus = l.unite === UniteTarif.FORFAIT && l.personnesIncluses ? l.personnesIncluses : null;
+    const q = quantitePourUnite(l.unite, e.nbPersonnes, heuresNormales);
+    const libelle = inclus ? `${l.libelle} (jusqu'à ${inclus} personnes)` : l.libelle;
+    lignes.push({ type: TypeLigne.LOCATION, libelle, quantite: q, prixUnitaire: l.montant, montant: q * l.montant });
+    // Forfait minimum : chaque personne au-delà du nombre inclus est facturée en plus.
+    const surplus = inclus ? Math.max(0, e.nbPersonnes - inclus) : 0;
+    if (surplus > 0 && l.prixPersonneSup) {
+      lignes.push({
+        type: TypeLigne.LOCATION,
+        libelle: `Personnes au-delà de ${inclus}`,
+        quantite: surplus,
+        prixUnitaire: l.prixPersonneSup,
+        montant: surplus * l.prixPersonneSup,
+      });
+    }
   }
 
   if (e.formuleDeco) {

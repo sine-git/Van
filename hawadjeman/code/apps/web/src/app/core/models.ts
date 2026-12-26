@@ -31,6 +31,8 @@ export interface Zone {
   nom: string;
   description: string;
   capacite: number;
+  /** « Tout l'espace » : bloque toutes les autres zones. */
+  toutLeSite?: boolean;
   ordre: number;
   actif: boolean;
   photos: Media[];
@@ -90,6 +92,9 @@ export interface Tarif {
   creneauId: string | null;
   montant: number;
   unite: UniteTarif;
+  /** Forfait valable jusqu'à ce nombre de personnes ; au-delà, prixPersonneSup par personne. */
+  personnesIncluses?: number | null;
+  prixPersonneSup?: number | null;
   valideDu: string;
   valideAu: string | null;
 }
@@ -138,6 +143,9 @@ export interface Devis {
   lignes: Ligne[];
   total: number;
   acompteMinimum: number;
+  /** Date limite du solde (null si la totalité est due tout de suite). */
+  dateLimiteSolde?: string | null;
+  soldeImmediat?: boolean;
   caution: number;
 }
 

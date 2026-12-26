@@ -33,6 +33,8 @@ import { Devis } from '../core/models';
           <div *ngIf="montrerAcompte"><span>Acompte minimum</span><span>{{ devis.acompteMinimum | fcfa }}</span></div>
           <div *ngIf="devis.caution"><span>Caution (hors total)</span><span>{{ devis.caution | fcfa }}</span></div>
         </div>
+        <p class="muted small" *ngIf="montrerAcompte && devis.dateLimiteSolde">Solde à régler au plus tard le {{ devis.dateLimiteSolde | dateCourte }}.</p>
+        <p class="muted small" *ngIf="montrerAcompte && devis.soldeImmediat">Événement dans moins d'une semaine : paiement intégral exigé.</p>
         <p class="muted small" *ngIf="devis.heuresSup">Dont {{ devis.heuresSup }} heure(s) supplémentaire(s) après {{ devis.finStandard | heure }}.</p>
         <p class="muted small" *ngIf="devis.finBlocage">Espace réservé jusqu'à {{ devis.finBlocage | heure }} (rangement inclus).</p>
       </ng-container>

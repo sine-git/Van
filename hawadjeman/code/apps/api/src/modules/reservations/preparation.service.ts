@@ -25,6 +25,10 @@ export interface DemandePreparee {
   finStandard: Date;
   /** Fin du blocage de la zone = fin réelle + battement (RG-02). */
   finBlocage: Date;
+  /** Date limite de paiement du solde : début moins le délai réglable. */
+  dateLimiteSolde: Date;
+  /** Événement trop proche pour un acompte : la totalité est due tout de suite. */
+  soldeImmediat: boolean;
   calcul: ResultatCalcul;
   conflits: Conflit[];
 }
@@ -109,6 +113,8 @@ export class PreparationService {
     const baseStandard = creneau ? instantLocal(d.date, creneau.heureDebut) : instantLocal(d.date, p.heureOuverture);
     const finStandard = prochaineOccurrence(baseStandard, creneau ? creneau.heureFinStandard : p.heureLimiteJour);
     const finBlocage = ajouterHeures(fin, p.battementHeures);
+    const dateLimiteSolde = ajouterHeures(debut, -24 * p.delaiSoldeJours);
+    const soldeImmediat = dateLimiteSolde.getTime() <= maintenant.getTime();
 
     // Tarif de location : le plus précis gagne (RG-21 : il sera figé dans la réservation)
     const tarifs = await db.tarif.findMany({
@@ -143,13 +149,19 @@ export class PreparationService {
       fin,
       finStandard,
       nbPersonnes: d.nbPersonnes,
-      location: { libelle: libelleLocation, montant: tarif.montant, unite: tarif.unite },
+      location: {
+        libelle: libelleLocation,
+        montant: tarif.montant,
+        unite: tarif.unite,
+        personnesIncluses: tarif.personnesIncluses,
+        prixPersonneSup: tarif.prixPersonneSup,
+      },
       formuleDeco: formuleDeco ? { nom: formuleDeco.nom, prixParPersonne: formuleDeco.prixParPersonne } : null,
       options: optionsChoisies.map((o) => ({ nom: o.nom, prix: o.prix, unite: o.unite, surDevis: o.surDevis })),
       prixHeureSup: p.heureSupPrix,
       prestatairesExternes: prestataires.length > 0,
       montantCaution: p.cautionMontant,
-      acomptePourcentage: options.acomptePourcentage,
+      acomptePourcentage: soldeImmediat ? 100 : options.acomptePourcentage,
     });
 
     const conflits = zone && type.bloqueZone ? await this.planning.conflits(db, zone.id, debut, fin, finBlocage) : [];
@@ -160,7 +172,7 @@ export class PreparationService {
     }
 
     this.logger.debug(`${type.nom}${zone ? ` / ${zone.nom}` : ''} le ${d.date} : ${calcul.total} FCFA, ${calcul.heuresSup} h sup, ${conflits.length} conflit(s)`);
-    return { type, creneau, zone, formuleDeco, options: optionsChoisies, debut, fin, finStandard, finBlocage, calcul, conflits };
+    return { type, creneau, zone, formuleDeco, options: optionsChoisies, debut, fin, finStandard, finBlocage, dateLimiteSolde, soldeImmediat, calcul, conflits };
   }
 
   /** Refuse la demande (409) si le créneau est pris ou fermé. */

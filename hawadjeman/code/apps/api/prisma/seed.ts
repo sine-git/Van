@@ -21,7 +21,8 @@ const PARAMETRES: Record<string, [string, string]> = {
   BLOCAGE_VIREMENT_HEURES: ['48', 'Durée pendant laquelle un créneau est retenu en attente de virement'],
   SEUIL_ANNULATIONS_ALERTE: ['2', "Nombre d'annulations à partir duquel le client est signalé"],
   EXIGER_TOTAL_CLIENT_A_RISQUE: ['false', 'Exiger un paiement à 100 % pour les clients signalés'],
-  RAPPELS_SOLDE_JOURS: ['7,3,1', 'Jours avant l’événement où un rappel de solde est envoyé'],
+  RAPPELS_SOLDE_JOURS: ['7,3,1', 'Jours avant la date limite du solde où un rappel est envoyé'],
+  DELAI_SOLDE_JOURS: ['7', 'Le solde doit être payé ce nombre de jours avant l’événement (plus tard : paiement intégral exigé)'],
   NOM_ETABLISSEMENT: ['HAWA DJEMAN PRESTIGE', 'Nom affiché sur les factures'],
   ADRESSE_ETABLISSEMENT: ['Kalaban Adékéné, Bamako, Mali', 'Adresse affichée sur les factures'],
   TELEPHONE_ETABLISSEMENT: ['', 'Téléphone affiché sur les factures'],
@@ -31,7 +32,7 @@ const PARAMETRES: Record<string, [string, string]> = {
 };
 
 const CGU_TEXTE = `1. Réservation. Toute réservation est nominative. Elle est ferme dès le versement d'un acompte d'au moins 50 % au guichet, ou du paiement intégral en ligne.
-2. Solde. Le solde doit être réglé au plus tard le jour de l'événement. À défaut, la réservation est annulée automatiquement et la date est remise à disposition.
+2. Solde. Le solde doit être réglé au plus tard 7 jours avant l'événement ; pour un événement plus proche, le paiement intégral est exigé à la réservation. À défaut, la réservation est annulée automatiquement et la date est remise à disposition.
 3. Annulation. En cas d'annulation par le client, l'acompte versé reste acquis à HAWA DJEMAN, sauf accord écrit de la direction.
 4. Horaires. Les horaires réservés doivent être respectés. Tout dépassement de l'heure de fin prévue, et toute heure au-delà de minuit, donne lieu à la facturation d'heures supplémentaires au tarif en vigueur, toute heure entamée étant due.
 5. Prestataires externes. Le recours à un traiteur ou à un décorateur extérieur à HAWA DJEMAN entraîne le versement d'une caution destinée à couvrir les frais de nettoyage et d'entretien. Elle est restituée après état des lieux, déduction faite des frais constatés.
@@ -113,6 +114,37 @@ async function main() {
     }
   }
 
+  // Séminaire en salle : 750 000 FCFA jusqu'à 100 personnes, puis 7 500 FCFA par personne en plus.
+  {
+    const sem = await prisma.typeEvenement.findUniqueOrThrow({ where: { code: 'SEMINAIRE' } });
+    const salle = await prisma.zone.findUniqueOrThrow({ where: { code: 'SALLE' } });
+    const actuel = await prisma.tarif.findFirst({ where: { typeEvenementId: sem.id, zoneId: salle.id, creneauId: null, valideAu: null } });
+    if (actuel && !actuel.personnesIncluses) {
+      await prisma.tarif.update({ where: { id: actuel.id }, data: { montant: 750_000, unite: UniteTarif.FORFAIT, personnesIncluses: 100, prixPersonneSup: 7_500 } });
+    }
+  }
+
+  // « Tout l'espace » : salle, jardin et piscine réservés ensemble.
+  // Prix de départ = somme des trois espaces pour chaque type — À VALIDER par la direction.
+  if (!(await prisma.zone.findUnique({ where: { code: 'COMPLEXE' } }))) {
+    const simples = await prisma.zone.findMany({ where: { toutLeSite: false } });
+    const complexe = await prisma.zone.create({
+      data: {
+        code: 'COMPLEXE', nom: "Tout l'espace", toutLeSite: true, ordre: 4,
+        capacite: simples.reduce((s, z) => s + z.capacite, 0),
+        description: 'Salle, jardin et piscine rien que pour vous : le complexe entier privatisé.',
+      },
+    });
+    const enVigueur = await prisma.tarif.findMany({ where: { valideAu: null, creneauId: null, zoneId: { in: simples.map((z) => z.id) } } });
+    for (const typeId of new Set(enVigueur.map((t) => t.typeEvenementId))) {
+      const duType = enVigueur.filter((t) => t.typeEvenementId === typeId && t.unite === UniteTarif.FORFAIT);
+      if (duType.length !== simples.length) continue;
+      await prisma.tarif.create({
+        data: { typeEvenementId: typeId, zoneId: complexe.id, montant: duType.reduce((s, t) => s + t.montant, 0), unite: UniteTarif.FORFAIT },
+      });
+    }
+  }
+
   // Formules de décoration (prix par personne, tirés des notes ; Déco VIP À VALIDER)
   const formules = [
     { code: 'BASE', nom: 'Déco de base', prixParPersonne: 20_000, ordre: 1 },
@@ -144,6 +176,15 @@ async function main() {
       types: { connect: [{ id: seminaire.id }] },
     },
   });
+
+  // Repas du séminaire, facultatifs, facturés par participant — prix À VALIDER
+  for (const [code, nom, prix] of [['PETIT_DEJEUNER', 'Petit-déjeuner', 2_500], ['PAUSE_DEJEUNER', 'Pause déjeuner', 5_000]] as const) {
+    await prisma.optionPrestation.upsert({
+      where: { code },
+      update: {},
+      create: { code, nom, prix, unite: UniteTarif.PAR_PERSONNE, description: 'Facultatif, par participant', types: { connect: [{ id: seminaire.id }] } },
+    });
+  }
 
   // Textes du site
   const contenus: Record<string, string> = {

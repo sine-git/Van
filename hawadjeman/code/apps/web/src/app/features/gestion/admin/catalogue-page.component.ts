@@ -24,15 +24,16 @@ type Onglet = 'zones' | 'types' | 'tarifs' | 'formules' | 'options';
       <!-- ESPACES -->
       <section class="card" *ngIf="onglet === 'zones'">
         <div class="table-wrap"><table class="table">
-          <tr><th>Code</th><th>Nom</th><th>Description</th><th>Capacité</th><th>Ordre</th><th>Actif</th><th></th></tr>
+          <tr><th>Code</th><th>Nom</th><th>Description</th><th>Capacité</th><th title="Réserver cet espace bloque tous les autres">Tout le site</th><th>Ordre</th><th>Actif</th><th></th></tr>
           <tr *ngFor="let z of zones">
             <td><input [(ngModel)]="z.code" [disabled]="!!z.id" class="code" /></td>
             <td><input [(ngModel)]="z.nom" /></td>
             <td><input [(ngModel)]="z.description" /></td>
             <td><input type="number" [(ngModel)]="z.capacite" class="num" /></td>
+            <td><input type="checkbox" [(ngModel)]="z.toutLeSite" class="cb" /></td>
             <td><input type="number" [(ngModel)]="z.ordre" class="num" /></td>
             <td><input type="checkbox" [(ngModel)]="z.actif" class="cb" /></td>
-            <td><button class="btn btn-emerald btn-sm" (click)="sauver('zones', z, ['code', 'nom', 'description', 'capacite', 'ordre', 'actif'])">{{ z.id ? 'Enregistrer' : 'Ajouter' }}</button></td>
+            <td><button class="btn btn-emerald btn-sm" (click)="sauver('zones', z, ['code', 'nom', 'description', 'capacite', 'toutLeSite', 'ordre', 'actif'])">{{ z.id ? 'Enregistrer' : 'Ajouter' }}</button></td>
           </tr>
         </table></div>
       </section>
@@ -79,13 +80,17 @@ type Onglet = 'zones' | 'types' | 'tarifs' | 'formules' | 'options';
       <ng-container *ngIf="onglet === 'tarifs'">
         <section class="card" style="margin-bottom: 14px">
           <h3>Nouveau prix de location</h3>
-          <p class="muted small">Le prix le plus précis s'applique (type + espace + moment, puis type + espace, puis type seul). Le nouveau prix remplace l'ancien à partir de sa date d'effet.</p>
+          <p class="muted small">Le prix le plus précis s'applique (type + espace + moment, puis type + espace, puis type seul). Le nouveau prix remplace l'ancien à partir de sa date d'effet. Pour un forfait minimum (ex. 750 000 FCFA jusqu'à 100 personnes), indiquez les personnes incluses et le prix de chaque personne en plus.</p>
           <div class="grid-4">
             <div><label>Type *</label><select [(ngModel)]="nt.typeEvenementId" (change)="nt.creneauId = ''"><option *ngFor="let t of cat.types" [value]="t.id">{{ t.nom }}</option></select></div>
             <div><label>Espace</label><select [(ngModel)]="nt.zoneId"><option value="">Tous</option><option *ngFor="let z of cat.zones" [value]="z.id">{{ z.nom }}</option></select></div>
             <div><label>Moment</label><select [(ngModel)]="nt.creneauId"><option value="">Tous</option><option *ngFor="let c of creneauxDe(nt.typeEvenementId)" [value]="c.id">{{ c.libelle }}</option></select></div>
             <div><label>Unité</label><select [(ngModel)]="nt.unite"><option value="FORFAIT">Forfait</option><option value="HEURE">Par heure</option><option value="PAR_PERSONNE">Par personne</option></select></div>
             <div><label>Montant (FCFA) *</label><input type="number" min="0" [(ngModel)]="nt.montant" /></div>
+            <ng-container *ngIf="nt.unite === 'FORFAIT'">
+              <div><label>Personnes incluses</label><input type="number" min="1" [(ngModel)]="nt.personnesIncluses" placeholder="Sans limite" /></div>
+              <div><label>Prix par personne en plus</label><input type="number" min="0" [(ngModel)]="nt.prixPersonneSup" [disabled]="!nt.personnesIncluses" /></div>
+            </ng-container>
             <div><label>À partir du</label><input type="date" [(ngModel)]="nt.valideDu" /></div>
             <div style="align-self: end"><button class="btn btn-gold" (click)="ajouterTarif()" [disabled]="!nt.typeEvenementId || nt.montant === null">Enregistrer le prix</button></div>
           </div>
@@ -96,7 +101,8 @@ type Onglet = 'zones' | 'types' | 'tarifs' | 'formules' | 'options';
             <tr><th>Type</th><th>Espace</th><th>Moment</th><th class="right">Montant</th><th>Unité</th><th>Du</th><th>Au</th></tr>
             <tr *ngFor="let t of tarifs" [class.muted]="t.valideAu">
               <td>{{ nomType(t.typeEvenementId) }}</td><td>{{ nomZone(t.zoneId) }}</td><td>{{ nomCreneau(t.creneauId) }}</td>
-              <td class="right">{{ t.montant | fcfa }}</td><td>{{ unites[t.unite] }}</td>
+              <td class="right">{{ t.montant | fcfa }}</td>
+              <td>{{ unites[t.unite] }}<span *ngIf="t.personnesIncluses" class="muted small"><br />jusqu'à {{ t.personnesIncluses }} pers., puis {{ (t.prixPersonneSup ?? 0) | fcfa }}/pers.</span></td>
               <td>{{ t.valideDu | dateCourte }}</td><td>{{ t.valideAu ? (t.valideAu | dateCourte) : 'en vigueur' }}</td>
             </tr>
           </table></div>
@@ -174,13 +180,13 @@ export class CataloguePageComponent implements OnInit {
       next: (c) => {
         this.cat = c;
         const copie = <T>(l: T[]) => l.map((x) => ({ ...x }));
-        this.zones = [...copie(c.zones), { code: '', nom: '', description: '', capacite: 100, ordre: c.zones.length + 1, actif: true }];
+        this.zones = [...copie(c.zones), { code: '', nom: '', description: '', capacite: 100, toutLeSite: false, ordre: c.zones.length + 1, actif: true }];
         this.types = [...copie(c.types), { code: '', nom: '', description: '', zoneObligatoire: true, bloqueZone: true, libelleLibre: false, ordre: c.types.length + 1, actif: true }];
         this.creneaux = [...c.types.flatMap((t) => copie(t.creneaux)), { typeEvenementId: c.types[0]?.id, code: '', libelle: '', heureDebut: '09:00', heureFinStandard: '15:00', ordre: 1, actif: true }];
         this.formules = [...copie(c.formules), { code: '', nom: '', description: '', prixParPersonne: 0, ordre: c.formules.length + 1, actif: true }];
         this.options = [...c.options.map((o) => ({ ...o, typeIds: [...o.typeIds] })), { code: '', nom: '', prix: 0, unite: 'FORFAIT', surDevis: false, typeIds: [], actif: true }];
         this.tarifs = [...(c.tarifs ?? [])].sort((a, b) => Number(!!a.valideAu) - Number(!!b.valideAu) || this.nomType(a.typeEvenementId).localeCompare(this.nomType(b.typeEvenementId)));
-        this.nt = { typeEvenementId: c.types[0]?.id ?? '', zoneId: '', creneauId: '', unite: 'FORFAIT', montant: null, valideDu: jourIso() };
+        this.nt = { typeEvenementId: c.types[0]?.id ?? '', zoneId: '', creneauId: '', unite: 'FORFAIT', montant: null, personnesIncluses: null, prixPersonneSup: null, valideDu: jourIso() };
       },
       error: (e) => (this.erreur = messageErreur(e)),
     });
@@ -210,6 +216,9 @@ export class CataloguePageComponent implements OnInit {
       creneauId: t.creneauId || null,
       unite: t.unite,
       montant: Number(t.montant),
+      ...(t.unite === 'FORFAIT' && Number(t.personnesIncluses) > 0
+        ? { personnesIncluses: Number(t.personnesIncluses), prixPersonneSup: Number(t.prixPersonneSup) || 0 }
+        : {}),
       valideDu: t.valideDu || undefined,
     }).subscribe({
       next: () => { this.message = 'Nouveau prix enregistré.'; this.charger(); },

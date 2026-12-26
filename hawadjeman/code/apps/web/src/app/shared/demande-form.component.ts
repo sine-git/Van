@@ -37,11 +37,20 @@ import { DemandeForm } from './demande-form';
       <section class="card" *ngIf="f.type?.zoneObligatoire">
         <h2 class="etape"><span class="n" *ngIf="numeroter">{{ etape(2) }}</span>L'espace</h2>
         <div class="zones">
-          <button type="button" *ngFor="let z of f.cat.zones" class="zone" [class.on]="z.id === f.zoneId" (click)="f.zoneId = z.id; zoneChoisie = true; change.emit(); apresChoix()">
-            <img *ngIf="z.photos[0] as p" [src]="p.miniature" [attr.srcset]="p.srcset" sizes="240px" [alt]="p.texteAlt || z.nom" loading="lazy" />
-            <div class="zone-ph" *ngIf="!z.photos.length">{{ z.nom }}</div>
+          <button type="button" *ngFor="let z of f.cat.zones" class="zone" [class.complet]="z.toutLeSite" [class.on]="z.id === f.zoneId" (click)="f.zoneId = z.id; zoneChoisie = true; change.emit(); apresChoix()">
+            <div class="mosaique" *ngIf="z.toutLeSite && !z.photos.length; else photoZone">
+              <ng-container *ngFor="let autre of zonesSimples()">
+                <img *ngIf="autre.photos[0] as p" [src]="p.miniature" [attr.srcset]="p.srcset" sizes="240px" [alt]="p.texteAlt || autre.nom" loading="lazy" />
+              </ng-container>
+            </div>
+            <ng-template #photoZone>
+              <img *ngIf="z.photos[0] as p" [src]="p.miniature" [attr.srcset]="p.srcset" sizes="240px" [alt]="p.texteAlt || z.nom" loading="lazy" />
+              <div class="zone-ph" *ngIf="!z.photos.length">{{ z.nom }}</div>
+            </ng-template>
             <div class="zone-txt">
+              <span class="badge-complet" *ngIf="z.toutLeSite">Privatisation complète</span>
               <strong>{{ z.nom }}</strong>
+              <span class="muted small" *ngIf="z.toutLeSite">{{ nomsZonesSimples() }}, rien que pour vous</span>
               <span class="muted small">Jusqu'à {{ z.capacite }} personnes</span>
               <span class="dispo" *ngIf="dispo(z.id) as d" [class.pris]="d.plagesPrises.length">
                 {{ d.plagesPrises.length ? 'Occupé : ' + plages(d) : 'Libre toute la journée' }}
@@ -144,6 +153,13 @@ import { DemandeForm } from './demande-form';
     .zone img, .zone-ph { width: 100%; height: 130px; object-fit: cover; display: block; border-radius: 0; }
     .zone-ph { background: radial-gradient(circle at 30% 20%, #245540, #082823 75%); color: #ece1c1; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
     .zone-txt { padding: 14px 14px 14px; display: grid; gap: 3px; }
+    .zone.complet { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); }
+    .zone.complet .zone-txt { align-content: center; padding: 18px 22px; }
+    .zone.complet .zone-txt strong { font-size: 1.25rem; }
+    .mosaique { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; background: var(--hdp-emerald); min-height: 130px; }
+    .mosaique img { height: 100%; min-height: 130px; }
+    .badge-complet { justify-self: start; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--hdp-gold-dark); border: 1px solid var(--hdp-filet); padding: 3px 8px; border-radius: 2px; margin-bottom: 4px; }
+    @media (max-width: 600px) { .zone.complet { grid-template-columns: 1fr; } }
     .zone-txt strong { font-family: var(--font-titre); font-size: 1.05rem; font-weight: 500; letter-spacing: .04em; color: var(--hdp-emerald); }
     .regles {
       margin-top: 18px;
@@ -200,6 +216,15 @@ export class DemandeFormComponent {
     if (!this.numeroter) return '';
     const ordre = this.f.type?.zoneObligatoire ? n : n > 2 ? n - 1 : n;
     return `${ordre}`;
+  }
+
+  /** Salle, jardin, piscine : les zones que « Tout l'espace » regroupe. */
+  zonesSimples() {
+    return this.f.cat.zones.filter((z) => !z.toutLeSite);
+  }
+  nomsZonesSimples() {
+    const noms = this.zonesSimples().map((z) => z.nom);
+    return noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}` : noms.join('');
   }
 
   dispo(zoneId: string) {
