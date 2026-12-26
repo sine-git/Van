@@ -20,12 +20,15 @@ import { ReservationListe } from '../../core/models';
       <div class="kpi" *ngIf="aPercevoir"><span>Total des soldes</span><strong>{{ totalSoldes | fcfa }}</strong></div>
       <div class="exports" *ngIf="!aPercevoir">
         <button type="button" class="btn btn-outline btn-sm" (click)="exporter('pdf')" [disabled]="!liste.length || exportEnCours">
+          <svg class="ico ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path class="feuille" d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path class="pli" d="M14 2v5h5"/><rect class="etiquette" x="1.5" y="12" width="17" height="8" rx="1.5"/><text x="10" y="18.3">PDF</text></svg>
           {{ exportEnCours === 'pdf' ? 'Export…' : 'Exporter en PDF' }}
         </button>
         <button type="button" class="btn btn-outline btn-sm" (click)="exporter('xlsx')" [disabled]="!liste.length || exportEnCours">
+          <svg class="ico ico-xls" viewBox="0 0 24 24" aria-hidden="true"><path class="feuille" d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path class="pli" d="M14 2v5h5"/><rect class="etiquette" x="1.5" y="12" width="17" height="8" rx="1.5"/><text x="10" y="18.3">XLS</text></svg>
           {{ exportEnCours === 'xlsx' ? 'Export…' : 'Exporter en Excel' }}
         </button>
         <button type="button" class="btn btn-outline btn-sm" (click)="exporter('docx')" [disabled]="!liste.length || exportEnCours">
+          <svg class="ico ico-doc" viewBox="0 0 24 24" aria-hidden="true"><path class="feuille" d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path class="pli" d="M14 2v5h5"/><rect class="etiquette" x="1.5" y="12" width="17" height="8" rx="1.5"/><text x="10" y="18.3">DOC</text></svg>
           {{ exportEnCours === 'docx' ? 'Export…' : 'Exporter en Word' }}
         </button>
       </div>
@@ -69,6 +72,15 @@ import { ReservationListe } from '../../core/models';
     @media (max-width: 900px) { .filtres { grid-template-columns: 1fr 1fr; } }
     .risque { color: var(--hdp-danger); font-weight: 700; }
     .exports { display: flex; gap: 8px; flex-wrap: wrap; align-self: center; }
+    .exports .btn { display: inline-flex; align-items: center; gap: 7px; }
+    .ico { width: 26px; height: 26px; flex: none; margin: -4px 0; }
+    .ico .feuille { fill: #fff; stroke: #9a9094; stroke-width: 1.3; }
+    .ico .pli { fill: none; stroke: #9a9094; stroke-width: 1.3; stroke-linejoin: round; }
+    .ico text { fill: #fff; font: 700 5.6px/1 Arial, sans-serif; text-anchor: middle; letter-spacing: .2px; }
+    .ico-pdf .etiquette { fill: #D93831; }
+    .ico-xls .etiquette { fill: #1D7A45; }
+    .ico-doc .etiquette { fill: #2B5BB5; }
+    .btn:disabled .ico { opacity: .55; }
   `],
 })
 export class ReservationsPageComponent implements OnInit {
