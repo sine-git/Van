@@ -18,6 +18,14 @@ import { ReservationListe } from '../../core/models';
         <p *ngIf="aPercevoir">Soldes restant dus et cautions à encaisser ou restituer, par date d'événement.</p>
       </div>
       <div class="kpi" *ngIf="aPercevoir"><span>Total des soldes</span><strong>{{ totalSoldes | fcfa }}</strong></div>
+      <div class="exports" *ngIf="!aPercevoir">
+        <button type="button" class="btn btn-outline btn-sm" (click)="exporter('pdf')" [disabled]="!liste.length || exportEnCours">
+          {{ exportEnCours === 'pdf' ? 'Export…' : 'Exporter en PDF' }}
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" (click)="exporter('xlsx')" [disabled]="!liste.length || exportEnCours">
+          {{ exportEnCours === 'xlsx' ? 'Export…' : 'Exporter en Excel' }}
+        </button>
+      </div>
     </div>
 
     <form class="card filtres" *ngIf="!aPercevoir" (ngSubmit)="charger()">
@@ -57,6 +65,7 @@ import { ReservationListe } from '../../core/models';
     .filtres { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
     @media (max-width: 900px) { .filtres { grid-template-columns: 1fr 1fr; } }
     .risque { color: var(--hdp-danger); font-weight: 700; }
+    .exports { display: flex; gap: 8px; flex-wrap: wrap; align-self: center; }
   `],
 })
 export class ReservationsPageComponent implements OnInit {
@@ -69,6 +78,9 @@ export class ReservationsPageComponent implements OnInit {
   au = '';
   statut = '';
   statuts = Object.entries(LIBELLE_STATUT);
+  /** Filtres de la dernière recherche : l'export reprend exactement la liste affichée. */
+  private filtres: { q: string; du: string; au: string; statut: string } = { q: '', du: '', au: '', statut: '' };
+  exportEnCours: '' | 'pdf' | 'xlsx' = '';
 
   constructor(private readonly api: ApiService, private readonly route: ActivatedRoute, private readonly router: Router) {}
 
@@ -83,10 +95,27 @@ export class ReservationsPageComponent implements OnInit {
 
   charger() {
     this.erreur = '';
-    const obs = this.aPercevoir ? this.api.aPercevoir() : this.api.reservations({ q: this.q, du: this.du, au: this.au, statut: this.statut });
+    this.filtres = { q: this.q, du: this.du, au: this.au, statut: this.statut };
+    const obs = this.aPercevoir ? this.api.aPercevoir() : this.api.reservations(this.filtres);
     obs.subscribe({
       next: (l) => { this.liste = l; this.charge = true; },
       error: (e) => (this.erreur = messageErreur(e)),
+    });
+  }
+
+  exporter(format: 'pdf' | 'xlsx') {
+    this.erreur = '';
+    this.exportEnCours = format;
+    this.api.exporterReservations(format, this.filtres).subscribe({
+      next: (b) => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = `reservations-${new Date().toISOString().slice(0, 10)}.${format}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+        this.exportEnCours = '';
+      },
+      error: (e) => { this.erreur = messageErreur(e); this.exportEnCours = ''; },
     });
   }
 

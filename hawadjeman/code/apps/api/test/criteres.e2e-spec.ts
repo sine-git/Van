@@ -392,6 +392,20 @@ describe('Annulations et tâches automatiques', () => {
 });
 
 describe('Facturation et caisse', () => {
+  it('export de la liste des réservations en PDF et en Excel, avec les filtres', async () => {
+    const binaire = (r: any) => r.buffer(true).parse((res: any, cb: any) => { const m: Buffer[] = []; res.on('data', (c: Buffer) => m.push(c)); res.on('end', () => cb(null, Buffer.concat(m))); });
+    const pdf = await binaire(get(`/reservations/export.pdf?du=${jour(0)}&au=${jour(30)}`, caisse));
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.body.subarray(0, 4).toString()).toBe('%PDF');
+    const xlsx = await binaire(get('/reservations/export.xlsx?statut=CONFIRMEE', caisse));
+    expect(xlsx.status).toBe(200);
+    expect(xlsx.headers['content-disposition']).toContain('.xlsx');
+    expect(xlsx.body.subarray(0, 2).toString()).toBe('PK');
+    expect((await get('/reservations/export.doc', caisse)).status).toBe(400);
+    expect((await get('/reservations/export.pdf', null)).status).toBe(401);
+  });
+
   it('CA-12 : facture PDF et reçu ticket générés, numéros uniques et séquentiels', async () => {
     const a = await guichet({ date: jour(22) });
     const b = await guichet({ date: jour(23) });

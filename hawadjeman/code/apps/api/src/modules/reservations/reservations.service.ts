@@ -503,7 +503,7 @@ export class ReservationsService {
   }
 
   /** Recherche par dates, statut, référence, facture, nom ou téléphone (200 résultats au maximum). */
-  async liste(f: RechercheReservationsDto, extra: Prisma.ReservationWhereInput = {}) {
+  async liste(f: RechercheReservationsDto, extra: Prisma.ReservationWhereInput = {}, limite = 200) {
     const where: Prisma.ReservationWhereInput = { ...extra };
     if (f.du || f.au) {
       where.debut = {
@@ -526,7 +526,7 @@ export class ReservationsService {
     const reservations = await this.prisma.reservation.findMany({
       where,
       orderBy: { debut: 'asc' },
-      take: 200,
+      take: limite,
       include: {
         client: { select: { nom: true, prenom: true, telephone: true, nbAnnulations: true } },
         typeEvenement: { select: { nom: true } },

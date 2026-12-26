@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Logger, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Canal } from '@prisma/client';
 import { JetonPersonnel, Public, Roles, Utilisateur } from '../../common/auth';
@@ -19,6 +20,7 @@ import {
   RemiseDto,
   RestitutionCautionDto,
 } from './dto';
+import { listePdf, listeXlsx, resumeFiltres } from './export-liste';
 import { PreparationService } from './preparation.service';
 import { ReservationsService } from './reservations.service';
 
@@ -84,9 +86,12 @@ export class ReservationsPubliquesController {
 
 @Controller()
 export class ReservationsGuichetController {
+  private readonly logger = new Logger('Exports');
+
   constructor(
     private readonly reservations: ReservationsService,
     private readonly planning: PlanningService,
+    private readonly parametres: ParametresService,
   ) {}
 
   @Get('guichet/clients/:telephone')
@@ -107,6 +112,21 @@ export class ReservationsGuichetController {
   @Get('reservations')
   liste(@Query() f: RechercheReservationsDto) {
     return this.reservations.liste(f);
+  }
+
+  /** La liste de l'écran, avec les mêmes filtres, en PDF ou en Excel (jusqu'à 5 000 lignes). */
+  @Get('reservations/export.:format')
+  async exporter(@Param('format') format: string, @Query() f: RechercheReservationsDto, @Res() res: Response) {
+    if (format !== 'pdf' && format !== 'xlsx') throw new BadRequestException('Format : pdf ou xlsx');
+    const lignes = await this.reservations.liste(f, {}, 5_000);
+    const p = await this.parametres.lire();
+    const nom = `reservations-${new Date().toISOString().slice(0, 10)}`;
+    const fichier = format === 'pdf' ? await listePdf(lignes, f, p.nomEtablissement) : await listeXlsx(lignes, f, p.nomEtablissement);
+    this.logger.log(`Export ${format.toUpperCase()} : ${lignes.length} réservation(s) — ${resumeFiltres(f)}`);
+    res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${nom}.${format}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(fichier);
   }
 
   @Get('reservations/a-percevoir')

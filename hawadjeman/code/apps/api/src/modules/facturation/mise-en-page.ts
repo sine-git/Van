@@ -105,12 +105,14 @@ export class MiseEnPage {
   }
 
   /** Tableau à en-tête bordeaux ; l'en-tête est répété si le tableau change de page. */
-  tableau(entetes: string[], proportions: number[], lignes: LigneTableau[]) {
+  tableau(entetes: string[], proportions: number[], lignes: LigneTableau[], alignements?: ('left' | 'right')[]) {
     const { doc, largeur } = this;
     const l = proportions.map((p) => p * largeur);
     const xs = l.map((_, i) => X + l.slice(0, i).reduce((a, b) => a + b, 0));
+    // Par défaut : 1re colonne à gauche, montants à droite.
+    const aligner = (i: number) => alignements?.[i] ?? (i ? 'right' : 'left');
     const ecrire = (cellules: string[], y: number) =>
-      cellules.forEach((t, i) => doc.text(t, xs[i] + 8, y + 6, { width: l[i] - 16, align: i ? 'right' : 'left' }));
+      cellules.forEach((t, i) => doc.text(t, xs[i] + 8, y + 6, { width: l[i] - 16, align: aligner(i) }));
     const entete = () => {
       const y = doc.y;
       doc.rect(X, y, largeur, 22).fillAndStroke(BORDEAUX, OR);
