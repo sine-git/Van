@@ -60,6 +60,17 @@ import { filter } from 'rxjs';
               </div>
             </div>
             <p>Salle, jardin et piscine pour vos mariages, baptêmes, galas, séminaires et shootings, à Kalaban Adékéné.</p>
+            <div class="reseaux">
+              <a href="https://www.facebook.com/profile.php?id=61597671825204" target="_blank" rel="noopener" aria-label="Hawa Djeman Prestige sur Facebook" title="Facebook">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21h2.9z"/></svg>
+              </a>
+              <a href="https://www.instagram.com/hawadjemanprestige/" target="_blank" rel="noopener" aria-label="Hawa Djeman Prestige sur Instagram" title="Instagram">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>
+              </a>
+              <a href="https://www.linkedin.com/company/hawa-djeman-prestige/" target="_blank" rel="noopener" aria-label="Hawa Djeman Prestige sur LinkedIn" title="LinkedIn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.9 8.8H4V20h2.9V8.8zM5.4 4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM20 13.6c0-3-1.6-4.9-4.2-4.9-1.4 0-2.4.8-2.8 1.5V8.8h-2.8V20h2.9v-5.6c0-1.5.3-2.9 2.1-2.9 1.8 0 1.9 1.7 1.9 3V20H20v-6.4z"/></svg>
+              </a>
+            </div>
           </div>
           <div>
             <h4>Explorer</h4>
@@ -301,6 +312,15 @@ import { filter } from 'rxjs';
     .footer-grid > div:not(.footer-brand) { display: flex; flex-direction: column; gap: 10px; }
     .footer a { color: rgba(214, 226, 222, 0.8); text-decoration: none; transition: color 0.2s; width: fit-content; word-break: break-word; }
     .footer a:hover { color: var(--hdp-gold-light); }
+    .reseaux { display: flex; gap: 12px; margin-top: 22px; }
+    .footer .reseaux a {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid rgba(197, 167, 95, 0.45); color: var(--hdp-gold-light);
+      transition: background .25s, color .25s, border-color .25s;
+    }
+    .footer .reseaux a:hover { background: var(--hdp-gold); border-color: var(--hdp-gold); color: var(--hdp-emerald); }
+    .reseaux svg { width: 17px; height: 17px; fill: currentColor; }
+    .reseaux svg[fill="none"] { fill: none; }
     .footer-bas {
       display: flex;
       justify-content: space-between;
